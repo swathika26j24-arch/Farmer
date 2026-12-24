@@ -5,9 +5,9 @@ import { Card } from '../ui/Card';
 import { StatusBadge } from './StatusBadge';
 
 const ELIGIBILITY_META = {
-  eligible: { label: 'Eligible', tone: 'success' },
+  eligible: { label: 'Potential Match', tone: 'success' },
   partial: { label: 'Check details', tone: 'warning' },
-  not_eligible: { label: 'Not a match', tone: 'error' },
+  not_eligible: { label: 'Low match', tone: 'error' },
 };
 
 const CATEGORY_LABELS = {

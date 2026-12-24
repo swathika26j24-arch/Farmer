@@ -1,43 +1,99 @@
 /**
- * Pure rule evaluator matching a FarmerProfile against a scheme's eligibilityRules.
- * Returns { status: 'eligible' | 'partial' | 'not_eligible', score, reasons[], missingFields[] }.
+ * Pure scheme-specific eligibility rule evaluator.
+ * Produces POTENTIAL eligibility estimates only — never guarantees government approval.
  */
+
+export const ELIGIBILITY_DISCLAIMER =
+  'Estimate only: results show potential eligibility based on sample scheme rules and do not guarantee government approval, enrollment, or payment. Final verification is done solely by the official implementing agency.';
+
+export const ELIGIBILITY_STATUS_META = {
+  eligible: {
+    label: 'Potentially Eligible',
+    shortLabel: 'Potential Match',
+    tone: 'success',
+  },
+  partial: {
+    label: 'More Info Needed',
+    shortLabel: 'Check Details',
+    tone: 'warning',
+  },
+  not_eligible: {
+    label: 'Likely Outside Criteria',
+    shortLabel: 'Low Match',
+    tone: 'error',
+  },
+};
+
+export function getEligibilityMeta(status) {
+  return ELIGIBILITY_STATUS_META[status] || ELIGIBILITY_STATUS_META.partial;
+}
+
 export function evaluateEligibility(scheme, profile = {}) {
   const rules = scheme.eligibilityRules || {};
+  const checks = [];
   const reasons = [];
   const missingFields = [];
   let checksTotal = 0;
   let checksPassed = 0;
   let hardFail = false;
 
-  // State rule
+  const pushCheck = (rule, label, status, detail) => {
+    checks.push({ rule, label, status, detail });
+    if (status === 'pass' || status === 'info') {
+      reasons.push({ ok: true, text: detail });
+    } else {
+      reasons.push({ ok: false, text: detail });
+    }
+  };
+
+  // 1. State coverage rule
   if (rules.states && !rules.states.includes('All India')) {
     checksTotal += 1;
     if (!profile.state) {
       missingFields.push('State');
+      pushCheck('state', 'State coverage', 'missing', `Confirm residence in ${rules.states.join(', ')}`);
     } else if (rules.states.includes(profile.state)) {
       checksPassed += 1;
-      reasons.push({ ok: true, text: `Available in ${profile.state}` });
+      pushCheck('state', 'State coverage', 'pass', `Available in ${profile.state}`);
     } else {
       hardFail = true;
-      reasons.push({ ok: false, text: `Limited to ${rules.states.join(', ')}` });
+      pushCheck('state', 'State coverage', 'fail', `Scheme is limited to ${rules.states.join(', ')}`);
     }
   } else {
-    reasons.push({ ok: true, text: 'Open across All India' });
+    pushCheck('state', 'State coverage', 'info', 'Open across All India');
   }
 
-  // Landholding rules
-  const land = profile.landAcres !== '' && profile.landAcres !== undefined ? Number(profile.landAcres) : null;
+  // 2. Landholding rules
+  const rawLand = profile.landAcres;
+  const land =
+    rawLand !== '' && rawLand !== null && rawLand !== undefined ? Number(rawLand) : null;
+
   if (rules.minLandAcres !== undefined) {
     checksTotal += 1;
     if (land === null || Number.isNaN(land)) {
       missingFields.push('Land size');
+      pushCheck(
+        'minLandAcres',
+        'Minimum land size',
+        'missing',
+        `Enter land size (typical minimum: ${rules.minLandAcres} acre)`
+      );
     } else if (land >= rules.minLandAcres) {
       checksPassed += 1;
-      reasons.push({ ok: true, text: `Meets minimum ${rules.minLandAcres} acre requirement` });
+      pushCheck(
+        'minLandAcres',
+        'Minimum land size',
+        'pass',
+        `${land} acres meets minimum ${rules.minLandAcres} acre guideline`
+      );
     } else {
       hardFail = true;
-      reasons.push({ ok: false, text: `Requires at least ${rules.minLandAcres} acre` });
+      pushCheck(
+        'minLandAcres',
+        'Minimum land size',
+        'fail',
+        `Requires at least ${rules.minLandAcres} acre (you entered ${land})`
+      );
     }
   }
 
@@ -45,72 +101,138 @@ export function evaluateEligibility(scheme, profile = {}) {
     checksTotal += 1;
     if (land === null || Number.isNaN(land)) {
       missingFields.push('Land size');
+      pushCheck(
+        'maxLandAcres',
+        'Maximum land size',
+        'missing',
+        `Enter land size (typical cap: ${rules.maxLandAcres} acres)`
+      );
     } else if (land <= rules.maxLandAcres) {
       checksPassed += 1;
-      reasons.push({ ok: true, text: `Within ${rules.maxLandAcres} acre limit` });
+      pushCheck(
+        'maxLandAcres',
+        'Maximum land size',
+        'pass',
+        `${land} acres is within ${rules.maxLandAcres} acre guideline`
+      );
     } else {
       hardFail = true;
-      reasons.push({ ok: false, text: `Exceeds ${rules.maxLandAcres} acre cap` });
+      pushCheck(
+        'maxLandAcres',
+        'Maximum land size',
+        'fail',
+        `Exceeds ${rules.maxLandAcres} acre guideline (you entered ${land})`
+      );
     }
   }
 
-  // Farmer category rule
+  // 3. Farmer category rule
   if (rules.categories && rules.categories.length > 0) {
     checksTotal += 1;
     if (!profile.farmerCategory) {
       missingFields.push('Farmer category');
+      pushCheck('categories', 'Farmer category', 'missing', 'Select your farmer category');
     } else if (rules.categories.includes(profile.farmerCategory)) {
       checksPassed += 1;
-      reasons.push({ ok: true, text: 'Matches eligible farmer category' });
+      pushCheck(
+        'categories',
+        'Farmer category',
+        'pass',
+        `Category (${profile.farmerCategory.replace('_', ' ')}) fits targeted group`
+      );
     } else {
       hardFail = true;
-      reasons.push({ ok: false, text: 'Outside targeted farmer categories' });
+      pushCheck(
+        'categories',
+        'Farmer category',
+        'fail',
+        `Targeted categories: ${rules.categories.map((c) => c.replace('_', ' ')).join(', ')}`
+      );
     }
   }
 
-  // Crops rule (optional preference match)
+  // 4. Primary crop rule (soft suitability check)
   if (rules.crops && rules.crops.length > 0) {
     checksTotal += 1;
     const selectedCrops = Array.isArray(profile.primaryCrops) ? profile.primaryCrops : [];
     if (selectedCrops.length === 0) {
       missingFields.push('Primary crops');
+      pushCheck(
+        'crops',
+        'Crop suitability',
+        'missing',
+        `Select crops (typically suits ${rules.crops.slice(0, 3).join(', ')})`
+      );
     } else {
       const overlap = selectedCrops.filter((crop) => rules.crops.includes(crop));
       if (overlap.length > 0) {
         checksPassed += 1;
-        reasons.push({ ok: true, text: `Fits crops: ${overlap.join(', ')}` });
+        pushCheck('crops', 'Crop suitability', 'pass', `Matches crop(s): ${overlap.join(', ')}`);
       } else {
-        reasons.push({ ok: false, text: `Best suited for ${rules.crops.slice(0, 3).join(', ')}` });
+        pushCheck(
+          'crops',
+          'Crop suitability',
+          'fail',
+          `Best suited for ${rules.crops.slice(0, 3).join(', ')} — verify locally`
+        );
       }
     }
   }
 
-  // Irrigation rule
+  // 5. Irrigation type rule (soft check)
   if (rules.irrigationTypes && rules.irrigationTypes.length > 0) {
     checksTotal += 1;
     if (!profile.irrigationType) {
       missingFields.push('Irrigation type');
+      pushCheck('irrigation', 'Irrigation source', 'missing', 'Select your irrigation source');
     } else if (rules.irrigationTypes.includes(profile.irrigationType)) {
       checksPassed += 1;
-      reasons.push({ ok: true, text: 'Irrigation type matches criteria' });
+      pushCheck(
+        'irrigation',
+        'Irrigation source',
+        'pass',
+        `Irrigation setup (${profile.irrigationType}) fits typical guidelines`
+      );
     } else {
-      reasons.push({ ok: false, text: 'Different irrigation setup typically targeted' });
+      pushCheck(
+        'irrigation',
+        'Irrigation source',
+        'fail',
+        `Typically targets: ${rules.irrigationTypes.join(', ')}`
+      );
     }
   }
 
-  // Income rule
+  // 6. Income ceiling rule
+  const rawIncome = profile.annualIncome;
   const income =
-    profile.annualIncome !== '' && profile.annualIncome !== undefined ? Number(profile.annualIncome) : null;
+    rawIncome !== '' && rawIncome !== null && rawIncome !== undefined ? Number(rawIncome) : null;
   if (rules.incomeMax !== undefined) {
     checksTotal += 1;
     if (income === null || Number.isNaN(income)) {
       missingFields.push('Annual income');
+      pushCheck(
+        'incomeMax',
+        'Income guideline',
+        'missing',
+        `Enter annual income to check against ₹${rules.incomeMax.toLocaleString('en-IN')} guideline`
+      );
     } else if (income <= rules.incomeMax) {
       checksPassed += 1;
-      reasons.push({ ok: true, text: 'Annual income within typical threshold' });
+      pushCheck(
+        'incomeMax',
+        'Income guideline',
+        'pass',
+        `Within ₹${rules.incomeMax.toLocaleString('en-IN')} guideline threshold`
+      );
     } else {
       hardFail = true;
-      reasons.push({ ok: false, text: 'Annual income may exceed threshold' });
+      pushCheck(
+        'incomeMax',
+        'Income guideline',
+        'fail',
+        `May exceed ₹${rules.incomeMax.toLocaleString('en-IN')} sample threshold`
+      );
     }
   }
 
@@ -123,12 +245,19 @@ export function evaluateEligibility(scheme, profile = {}) {
     status = 'partial';
   }
 
+  const meta = getEligibilityMeta(status);
+
   return {
     schemeId: scheme.id,
     status,
+    potentialLabel: meta.label,
     score,
+    checksTotal,
+    checksPassed,
+    checks,
     reasons,
     missingFields: [...new Set(missingFields)],
+    disclaimer: ELIGIBILITY_DISCLAIMER,
   };
 }
 
