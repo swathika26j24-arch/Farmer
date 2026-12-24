@@ -23,6 +23,7 @@ import {
   useTranslation,
 } from '../hooks';
 import { filterSchemes } from '../services';
+import { getDocumentChecklistStats } from '../utils';
 
 export function HomeScreen({ navigation }) {
   const { colors, layout, radius, spacing, typography } = useTheme();
@@ -59,14 +60,14 @@ export function HomeScreen({ navigation }) {
       .map((id) => schemes.find((s) => s.id === id))
       .filter(Boolean)
       .map((scheme) => {
-        const progress = guideProgress[scheme.id] || {
-          checkedDocumentIds: [],
-          completedSteps: [],
+        const progress = guideProgress[scheme.id] || {};
+        const stats = getDocumentChecklistStats(scheme, progress);
+        return {
+          scheme,
+          done: stats.totalDone,
+          total: stats.totalApplicable,
+          pct: stats.pct,
         };
-        const total = scheme.requiredDocuments.length + scheme.applicationSteps.length;
-        const done = progress.checkedDocumentIds.length + progress.completedSteps.length;
-        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-        return { scheme, done, total, pct };
       });
   }, [schemes, guideProgress]);
 

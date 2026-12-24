@@ -13,7 +13,7 @@ import {
   useTheme,
 } from '../hooks';
 import { getSchemeById } from '../services';
-import { formatDate } from '../utils';
+import { formatDate, getDocumentChecklistStats, getDocumentStatus, DOC_STATUS } from '../utils';
 
 export function SchemeDetailsScreen({ navigation, route }) {
   const { schemeId } = route.params || {};
@@ -64,10 +64,11 @@ export function SchemeDetailsScreen({ navigation, route }) {
         ? { label: 'Needs More Info', tone: 'warning' }
         : { label: 'Check Criteria', tone: 'error' };
 
-  const docsReadyCount = progress.checkedDocumentIds.length;
-  const totalDocs = scheme.requiredDocuments.length;
-  const stepsDoneCount = progress.completedSteps.length;
-  const totalSteps = scheme.applicationSteps.length;
+  const docStats = getDocumentChecklistStats(scheme, progress);
+  const docsReadyCount = docStats.prepared;
+  const totalDocs = docStats.applicableDocs;
+  const stepsDoneCount = docStats.stepsDone;
+  const totalSteps = docStats.stepsTotal;
 
   const handleToggleCompare = () => {
     const res = toggleCompare(scheme.id);
@@ -296,32 +297,63 @@ export function SchemeDetailsScreen({ navigation, route }) {
           </View>
 
           {scheme.requiredDocuments.map((doc, idx) => {
-            const checked = progress.checkedDocumentIds.includes(doc.id);
+            const docStatus = getDocumentStatus(progress, doc.id);
+            const checked = docStatus === DOC_STATUS.PREPARED;
+            const isNA = docStatus === DOC_STATUS.NOT_APPLICABLE;
             return (
               <View
                 key={doc.id}
                 style={[
                   styles.docRow,
-                  idx < totalDocs - 1 && {
+                  idx < scheme.requiredDocuments.length - 1 && {
                     borderBottomWidth: StyleSheet.hairlineWidth,
                     borderBottomColor: colors.border,
                   },
                 ]}
               >
                 <Ionicons
-                  name={checked ? 'checkbox' : 'document-text-outline'}
+                  name={
+                    checked
+                      ? 'checkbox'
+                      : isNA
+                        ? 'remove-circle-outline'
+                        : 'document-text-outline'
+                  }
                   size={18}
-                  color={checked ? colors.success : colors.primary}
+                  color={
+                    checked ? colors.success : isNA ? colors.textMuted : colors.primary
+                  }
                   style={{ marginTop: 2 }}
                 />
                 <View style={styles.docBody}>
                   <View style={styles.docTitleRow}>
-                    <Text style={[typography.textVariants.bodyStrong, { color: colors.text, flex: 1 }]}>
+                    <Text
+                      style={[
+                        typography.textVariants.bodyStrong,
+                        { color: isNA ? colors.textMuted : colors.text, flex: 1 },
+                      ]}
+                    >
                       {doc.label}
                     </Text>
                     <StatusBadge
-                      label={doc.required ? 'Required' : 'Optional'}
-                      tone={doc.required ? 'primary' : 'neutral'}
+                      label={
+                        checked
+                          ? 'Prepared'
+                          : isNA
+                            ? 'N/A'
+                            : doc.required
+                              ? 'Pending'
+                              : 'Optional'
+                      }
+                      tone={
+                        checked
+                          ? 'success'
+                          : isNA
+                            ? 'neutral'
+                            : doc.required
+                              ? 'warning'
+                              : 'neutral'
+                      }
                     />
                   </View>
                   <Text

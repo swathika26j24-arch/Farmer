@@ -1,11 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Card, Input, ScreenContainer, StatusBadge } from '../components';
+import { Button, Card, FilterChips, Input, ScreenContainer, StatusBadge } from '../components';
 import { ROUTES } from '../constants';
 import { useHistory, useSchemes, useTheme } from '../hooks';
 import { getSchemeById } from '../services';
-import { formatRelativeTime } from '../utils';
+import {
+  DOC_STATUS,
+  DOC_STATUS_OPTIONS,
+  formatRelativeTime,
+  getDocumentChecklistStats,
+  getDocumentStatus,
+} from '../utils';
 
 export function ApplicationGuideScreen({ navigation, route }) {
   const { schemeId } = route.params || {};
@@ -13,13 +19,14 @@ export function ApplicationGuideScreen({ navigation, route }) {
   const {
     schemes,
     guideProgress,
-    toggleDocumentCheck,
+    setDocumentStatus,
     toggleStepComplete,
     setGuideNote,
     resetGuideProgress,
   } = useSchemes();
   const { addHistoryEntry } = useHistory();
 
+  const [docFilter, setDocFilter] = useState('all');
   const scheme = getSchemeById(schemes, schemeId);
 
   useEffect(() => {
@@ -31,6 +38,20 @@ export function ApplicationGuideScreen({ navigation, route }) {
       });
     }
   }, [scheme?.id, addHistoryEntry]);
+
+  const progress = useMemo(
+    () =>
+      scheme
+        ? guideProgress[scheme.id] || {
+            checkedDocumentIds: [],
+            documentStatuses: {},
+            completedSteps: [],
+            note: '',
+            updatedAt: null,
+          }
+        : null,
+    [scheme, guideProgress]
+  );
 
   // Picker fallback when opened directly without a schemeId
   if (!scheme) {
@@ -52,18 +73,13 @@ export function ApplicationGuideScreen({ navigation, route }) {
               { color: colors.textSecondary, marginTop: 4, marginBottom: spacing.md },
             ]}
           >
-            Choose a scheme below to track required documents and step-by-step progress offline.
+            Choose a scheme below to manage document statuses and step-by-step progress offline.
           </Text>
 
           <View style={{ gap: spacing.sm }}>
             {schemes.map((item) => {
-              const p = guideProgress[item.id] || {
-                checkedDocumentIds: [],
-                completedSteps: [],
-              };
-              const total = item.requiredDocuments.length + item.applicationSteps.length;
-              const done = p.checkedDocumentIds.length + p.completedSteps.length;
-              const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+              const p = guideProgress[item.id] || {};
+              const s = getDocumentChecklistStats(item, p);
               return (
                 <Card
                   key={item.id}
@@ -84,7 +100,9 @@ export function ApplicationGuideScreen({ navigation, route }) {
                           { color: colors.textSecondary, marginTop: 2 },
                         ]}
                       >
-                        {done}/{total} completed
+                        {s.prepared} prepared · {s.pending} pending
+                        {s.notApplicable > 0 ? ` · ${s.notApplicable} N/A` : ''} · {s.stepsDone}/
+                        {s.stepsTotal} steps
                       </Text>
                       <View
                         style={[
@@ -94,7 +112,7 @@ export function ApplicationGuideScreen({ navigation, route }) {
                       >
                         <View
                           style={{
-                            width: `${pct}%`,
+                            width: `${s.pct}%`,
                             height: '100%',
                             backgroundColor: colors.primary,
                             borderRadius: radius.full,
@@ -103,8 +121,8 @@ export function ApplicationGuideScreen({ navigation, route }) {
                       </View>
                     </View>
                     <StatusBadge
-                      label={`${pct}%`}
-                      tone={pct === 100 ? 'success' : done > 0 ? 'primary' : 'neutral'}
+                      label={`${s.pct}%`}
+                      tone={s.pct === 100 ? 'success' : s.totalDone > 0 ? 'primary' : 'neutral'}
                     />
                   </View>
                 </Card>
@@ -116,21 +134,48 @@ export function ApplicationGuideScreen({ navigation, route }) {
     );
   }
 
-  const progress = guideProgress[scheme.id] || {
-    checkedDocumentIds: [],
-    completedSteps: [],
-    note: '',
-    updatedAt: null,
+  const stats = getDocumentChecklistStats(scheme, progress);
+
+  const docFilterOptions = [
+    { id: 'all', label: 'All', count: stats.totalDocs },
+    { id: DOC_STATUS.PREPARED, label: 'Prepared', count: stats.prepared },
+    { id: DOC_STATUS.PENDING, label: 'Pending', count: stats.pending },
+    { id: DOC_STATUS.NOT_APPLICABLE, label: 'N/A', count: stats.notApplicable },
+  ];
+
+  const visibleDocs =
+    docFilter === 'all'
+      ? scheme.requiredDocuments
+      : scheme.requiredDocuments.filter((doc) => getDocumentStatus(progress, doc.id) === docFilter);
+
+  const getStatusColors = (optId, active) => {
+    if (!active) {
+      return {
+        bg: colors.creamSoft,
+        border: colors.border,
+        text: colors.textSecondary,
+      };
+    }
+    if (optId === DOC_STATUS.PREPARED) {
+      return {
+        bg: colors.primary,
+        border: colors.primary,
+        text: colors.textOnPrimary,
+      };
+    }
+    if (optId === DOC_STATUS.PENDING) {
+      return {
+        bg: colors.secondaryLight,
+        border: colors.secondary,
+        text: colors.secondary,
+      };
+    }
+    return {
+      bg: colors.creamDeep,
+      border: colors.borderStrong,
+      text: colors.text,
+    };
   };
-
-  const docsDone = progress.checkedDocumentIds.length;
-  const docsTotal = scheme.requiredDocuments.length;
-  const stepsDone = progress.completedSteps.length;
-  const stepsTotal = scheme.applicationSteps.length;
-
-  const totalItems = docsTotal + stepsTotal;
-  const doneItems = docsDone + stepsDone;
-  const pct = totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100);
 
   const openPortal = async () => {
     try {
@@ -148,17 +193,26 @@ export function ApplicationGuideScreen({ navigation, route }) {
   const confirmReset = () => {
     Alert.alert(
       'Reset checklist progress?',
-      `This will clear all checked documents, completed steps, and notes saved for ${scheme.shortTitle}.`,
+      `This will reset all document statuses, completed steps, and notes saved for ${scheme.shortTitle}.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Reset',
           style: 'destructive',
-          onPress: () => resetGuideProgress(scheme.id),
+          onPress: () => {
+            resetGuideProgress(scheme.id);
+            setDocFilter('all');
+          },
         },
       ]
     );
   };
+
+  const hasAnyProgress =
+    stats.prepared > 0 ||
+    stats.notApplicable > 0 ||
+    stats.stepsDone > 0 ||
+    (progress.note && progress.note.trim().length > 0);
 
   return (
     <ScreenContainer padded={false}>
@@ -183,17 +237,17 @@ export function ApplicationGuideScreen({ navigation, route }) {
                   { color: 'rgba(250,246,236,0.85)', marginTop: 2 },
                 ]}
               >
-                {doneItems} of {totalItems} items checked
+                {stats.totalDone} of {stats.totalApplicable} applicable items ready
                 {progress.updatedAt
                   ? ` · Saved ${formatRelativeTime(progress.updatedAt)}`
-                  : ' · Saves automatically offline'}
+                  : ' · Saved locally'}
               </Text>
             </View>
             <View
               style={[
                 styles.pctPill,
                 {
-                  backgroundColor: pct === 100 ? colors.cream : 'rgba(250,246,236,0.18)',
+                  backgroundColor: stats.pct === 100 ? colors.cream : 'rgba(250,246,236,0.18)',
                   borderRadius: radius.full,
                 },
               ]}
@@ -202,10 +256,10 @@ export function ApplicationGuideScreen({ navigation, route }) {
                 style={{
                   fontSize: typography.sizes.sm,
                   fontWeight: typography.weights.bold,
-                  color: pct === 100 ? colors.primaryDark : colors.white,
+                  color: stats.pct === 100 ? colors.primaryDark : colors.white,
                 }}
               >
-                {pct}%
+                {stats.pct}%
               </Text>
             </View>
           </View>
@@ -222,7 +276,7 @@ export function ApplicationGuideScreen({ navigation, route }) {
           >
             <View
               style={{
-                width: `${pct}%`,
+                width: `${stats.pct}%`,
                 height: '100%',
                 backgroundColor: colors.cream,
                 borderRadius: radius.full,
@@ -233,26 +287,44 @@ export function ApplicationGuideScreen({ navigation, route }) {
           <View style={[styles.subStats, { marginTop: spacing.md }]}>
             <View style={styles.subStatBox}>
               <Text style={[typography.textVariants.subheading, { color: colors.white }]}>
-                {docsDone}/{docsTotal}
+                {stats.prepared}
               </Text>
               <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.8)' }]}>
-                Documents
+                Prepared
               </Text>
             </View>
             <View style={styles.subStatDivider} />
             <View style={styles.subStatBox}>
               <Text style={[typography.textVariants.subheading, { color: colors.white }]}>
-                {stepsDone}/{stepsTotal}
+                {stats.pending}
               </Text>
               <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.8)' }]}>
-                Steps Done
+                Pending
+              </Text>
+            </View>
+            <View style={styles.subStatDivider} />
+            <View style={styles.subStatBox}>
+              <Text style={[typography.textVariants.subheading, { color: colors.white }]}>
+                {stats.notApplicable}
+              </Text>
+              <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.8)' }]}>
+                N/A
+              </Text>
+            </View>
+            <View style={styles.subStatDivider} />
+            <View style={styles.subStatBox}>
+              <Text style={[typography.textVariants.subheading, { color: colors.white }]}>
+                {stats.stepsDone}/{stats.stepsTotal}
+              </Text>
+              <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.8)' }]}>
+                Steps
               </Text>
             </View>
           </View>
         </Card>
 
         {/* Completion Banner */}
-        {pct === 100 ? (
+        {stats.pct === 100 ? (
           <Card
             variant="cream"
             padding="sm"
@@ -270,13 +342,13 @@ export function ApplicationGuideScreen({ navigation, route }) {
                   { color: colors.primaryDark, flex: 1 },
                 ]}
               >
-                All checklist items complete! Verify final requirements on the official portal.
+                All applicable documents & steps complete! Verify requirements on the official portal.
               </Text>
             </View>
           </Card>
         ) : null}
 
-        {/* 1. Document Checklist */}
+        {/* 1. Document Checklist with Prepared / Pending / N/A */}
         <Card variant="elevated" style={{ marginBottom: spacing.md }}>
           <View style={styles.sectionHeaderRow}>
             <Ionicons name="document-text-outline" size={18} color={colors.primary} />
@@ -284,66 +356,139 @@ export function ApplicationGuideScreen({ navigation, route }) {
               1. Document Checklist
             </Text>
             <StatusBadge
-              label={`${docsDone}/${docsTotal}`}
-              tone={docsDone === docsTotal ? 'success' : 'neutral'}
+              label={`${stats.prepared}/${stats.applicableDocs} ready`}
+              tone={stats.prepared === stats.applicableDocs ? 'success' : 'warning'}
             />
           </View>
 
-          {scheme.requiredDocuments.map((doc, idx) => {
-            const checked = progress.checkedDocumentIds.includes(doc.id);
-            return (
-              <Pressable
-                key={doc.id}
-                onPress={() => toggleDocumentCheck(scheme.id, doc.id)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked }}
-                style={[
-                  styles.checkRow,
-                  idx < docsTotal - 1 && {
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                    borderBottomColor: colors.border,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={checked ? 'checkbox' : 'square-outline'}
-                  size={24}
-                  color={checked ? colors.primary : colors.textMuted}
-                />
-                <View style={styles.checkBody}>
-                  <View style={styles.titleLine}>
-                    <Text
-                      style={[
-                        typography.textVariants.bodyStrong,
-                        {
-                          flex: 1,
-                          color: checked ? colors.textMuted : colors.text,
-                          textDecorationLine: checked ? 'line-through' : 'none',
-                        },
-                      ]}
-                    >
-                      {doc.label}
-                    </Text>
-                    <StatusBadge
-                      label={doc.required ? 'Required' : 'Optional'}
-                      tone={doc.required ? 'primary' : 'neutral'}
+          <FilterChips
+            options={docFilterOptions}
+            selectedId={docFilter}
+            onSelect={setDocFilter}
+            style={{ marginBottom: spacing.xs }}
+          />
+
+          {visibleDocs.length === 0 ? (
+            <Text
+              style={[
+                typography.textVariants.body,
+                {
+                  color: colors.textMuted,
+                  textAlign: 'center',
+                  paddingVertical: spacing.md,
+                },
+              ]}
+            >
+              No documents marked as this status yet.
+            </Text>
+          ) : (
+            visibleDocs.map((doc, idx) => {
+              const currentStatus = getDocumentStatus(progress, doc.id);
+              const isPrepared = currentStatus === DOC_STATUS.PREPARED;
+              const isNA = currentStatus === DOC_STATUS.NOT_APPLICABLE;
+
+              return (
+                <View
+                  key={doc.id}
+                  style={[
+                    styles.docBlock,
+                    idx < visibleDocs.length - 1 && {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: colors.border,
+                    },
+                  ]}
+                >
+                  <View style={styles.docTop}>
+                    <Ionicons
+                      name={
+                        isPrepared
+                          ? 'checkmark-circle'
+                          : isNA
+                            ? 'remove-circle-outline'
+                            : 'time-outline'
+                      }
+                      size={20}
+                      color={
+                        isPrepared
+                          ? colors.success
+                          : isNA
+                            ? colors.textMuted
+                            : colors.secondary
+                      }
+                      style={{ marginTop: 2 }}
                     />
+                    <View style={styles.checkBody}>
+                      <View style={styles.titleLine}>
+                        <Text
+                          style={[
+                            typography.textVariants.bodyStrong,
+                            {
+                              flex: 1,
+                              color: isNA ? colors.textMuted : colors.text,
+                              textDecorationLine: isNA ? 'line-through' : 'none',
+                            },
+                          ]}
+                        >
+                          {doc.label}
+                        </Text>
+                        <StatusBadge
+                          label={doc.required ? 'Required' : 'Optional'}
+                          tone={doc.required ? 'primary' : 'neutral'}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          typography.textVariants.caption,
+                          { color: colors.textSecondary, marginTop: 2 },
+                        ]}
+                      >
+                        {doc.notes}
+                      </Text>
+                    </View>
                   </View>
-                  <Text
-                    style={[
-                      typography.textVariants.caption,
-                      { color: colors.textSecondary, marginTop: 2 },
-                    ]}
-                  >
-                    {doc.notes}
-                  </Text>
+
+                  {/* 3-State Status Selector */}
+                  <View style={styles.statusGroup}>
+                    {DOC_STATUS_OPTIONS.map((opt) => {
+                      const active = currentStatus === opt.id;
+                      const c = getStatusColors(opt.id, active);
+                      return (
+                        <Pressable
+                          key={opt.id}
+                          onPress={() => setDocumentStatus(scheme.id, doc.id, opt.id)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: active }}
+                          style={[
+                            styles.statusOption,
+                            {
+                              backgroundColor: c.bg,
+                              borderColor: c.border,
+                              borderRadius: radius.sm,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={{
+                              fontSize: typography.sizes.xs,
+                              fontWeight: active
+                                ? typography.weights.bold
+                                : typography.weights.medium,
+                              color: c.text,
+                            }}
+                          >
+                            {opt.shortLabel}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
-              </Pressable>
-            );
-          })}
+              );
+            })
+          )}
         </Card>
 
-        {/* 2. Step-by-Step Application */}
+        {/* 2. Step-by-Step Procedure */}
         <Card variant="elevated" style={{ marginBottom: spacing.md }}>
           <View style={styles.sectionHeaderRow}>
             <Ionicons name="list-circle-outline" size={18} color={colors.primary} />
@@ -351,8 +496,8 @@ export function ApplicationGuideScreen({ navigation, route }) {
               2. Step-by-Step Procedure
             </Text>
             <StatusBadge
-              label={`${stepsDone}/${stepsTotal}`}
-              tone={stepsDone === stepsTotal ? 'success' : 'neutral'}
+              label={`${stats.stepsDone}/${stats.stepsTotal}`}
+              tone={stats.stepsDone === stats.stepsTotal ? 'success' : 'neutral'}
             />
           </View>
 
@@ -366,7 +511,7 @@ export function ApplicationGuideScreen({ navigation, route }) {
                 accessibilityState={{ checked: done }}
                 style={[
                   styles.stepRow,
-                  idx < stepsTotal - 1 && {
+                  idx < stats.stepsTotal - 1 && {
                     borderBottomWidth: StyleSheet.hairlineWidth,
                     borderBottomColor: colors.border,
                   },
@@ -441,7 +586,7 @@ export function ApplicationGuideScreen({ navigation, route }) {
           fullWidth
           style={{ marginBottom: spacing.sm }}
         />
-        {doneItems > 0 || (progress.note && progress.note.trim().length > 0) ? (
+        {hasAnyProgress ? (
           <Button
             title="Reset Checklist Progress"
             icon="refresh-outline"
@@ -507,11 +652,26 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 8,
   },
-  checkRow: {
+  docBlock: {
+    paddingVertical: 12,
+  },
+  docTop: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    paddingVertical: 10,
+  },
+  statusGroup: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+    paddingLeft: 30,
+  },
+  statusOption: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
+    borderWidth: 1,
   },
   stepRow: {
     flexDirection: 'row',

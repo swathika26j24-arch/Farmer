@@ -76,23 +76,76 @@ export function SchemesProvider({ children }) {
     setCompareIds([]);
   }, []);
 
-  const toggleDocumentCheck = useCallback((schemeId, docId) => {
+  const setDocumentStatus = useCallback((schemeId, docId, status) => {
     setGuideProgress((prev) => {
-      const current = prev[schemeId] || { checkedDocumentIds: [], completedSteps: [] };
-      const exists = current.checkedDocumentIds.includes(docId);
-      const checkedDocumentIds = exists
-        ? current.checkedDocumentIds.filter((id) => id !== docId)
-        : [...current.checkedDocumentIds, docId];
+      const current = prev[schemeId] || {
+        checkedDocumentIds: [],
+        documentStatuses: {},
+        completedSteps: [],
+        note: '',
+      };
+      const nextStatuses = {
+        ...(current.documentStatuses || {}),
+        [docId]: status,
+      };
+      const prevChecked = Array.isArray(current.checkedDocumentIds)
+        ? current.checkedDocumentIds
+        : [];
+      const checkedDocumentIds =
+        status === 'prepared'
+          ? [...new Set([...prevChecked, docId])]
+          : prevChecked.filter((id) => id !== docId);
+
       return {
         ...prev,
         [schemeId]: {
           ...current,
+          documentStatuses: nextStatuses,
           checkedDocumentIds,
           updatedAt: new Date().toISOString(),
         },
       };
     });
   }, []);
+
+  const toggleDocumentCheck = useCallback(
+    (schemeId, docId) => {
+      setGuideProgress((prev) => {
+        const current = prev[schemeId] || {
+          checkedDocumentIds: [],
+          documentStatuses: {},
+          completedSteps: [],
+          note: '',
+        };
+        const currentStatus =
+          current.documentStatuses?.[docId] ||
+          (current.checkedDocumentIds?.includes(docId) ? 'prepared' : 'pending');
+        const nextStatus = currentStatus === 'prepared' ? 'pending' : 'prepared';
+        const nextStatuses = {
+          ...(current.documentStatuses || {}),
+          [docId]: nextStatus,
+        };
+        const prevChecked = Array.isArray(current.checkedDocumentIds)
+          ? current.checkedDocumentIds
+          : [];
+        const checkedDocumentIds =
+          nextStatus === 'prepared'
+            ? [...new Set([...prevChecked, docId])]
+            : prevChecked.filter((id) => id !== docId);
+
+        return {
+          ...prev,
+          [schemeId]: {
+            ...current,
+            documentStatuses: nextStatuses,
+            checkedDocumentIds,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+      });
+    },
+    []
+  );
 
   const toggleStepComplete = useCallback((schemeId, stepNumber) => {
     setGuideProgress((prev) => {
@@ -153,6 +206,7 @@ export function SchemesProvider({ children }) {
       removeCompare,
       clearCompare,
       toggleDocumentCheck,
+      setDocumentStatus,
       toggleStepComplete,
       setGuideNote,
       resetGuideProgress,
@@ -170,6 +224,7 @@ export function SchemesProvider({ children }) {
       removeCompare,
       clearCompare,
       toggleDocumentCheck,
+      setDocumentStatus,
       toggleStepComplete,
       setGuideNote,
       resetGuideProgress,
