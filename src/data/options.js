@@ -9,9 +9,19 @@ export const SCHEME_CATEGORIES = [
 ];
 
 export const SCHEME_LEVELS = [
-  { id: 'all', label: 'All Levels' },
-  { id: 'central', label: 'Central' },
-  { id: 'state', label: 'State' },
+  { id: 'all', label: 'All Coverage' },
+  { id: 'central', label: 'Central Govt' },
+  { id: 'state', label: 'State Govt' },
+];
+
+export const BENEFIT_TYPES = [
+  { id: 'all', label: 'All Benefits' },
+  { id: 'cash_transfer', label: 'Direct Cash (DBT)' },
+  { id: 'subsidy_pct', label: 'Cost Subsidy' },
+  { id: 'insurance_cover', label: 'Risk Insurance' },
+  { id: 'low_interest_credit', label: 'Low-Interest Credit' },
+  { id: 'free_service', label: 'Free Service' },
+  { id: 'market_access', label: 'Market Access' },
 ];
 
 export const INDIAN_STATES = [
@@ -32,6 +42,11 @@ export const INDIAN_STATES = [
   'Uttar Pradesh',
   'West Bengal',
 ];
+
+export const STATE_FILTER_OPTIONS = INDIAN_STATES.map((st) => ({
+  id: st,
+  label: st,
+}));
 
 export const FARMER_CATEGORIES = [
   { id: 'marginal', label: 'Marginal (< 2.5 acres)' },

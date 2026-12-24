@@ -1,6 +1,7 @@
 export { SCHEMES, SCHEMES_DATASET_META } from './schemes';
 export { FAQS, GLOSSARY } from './faqs';
 export {
+  BENEFIT_TYPES,
   CROP_OPTIONS,
   FARMER_CATEGORIES,
   INDIAN_STATES,
@@ -8,5 +9,6 @@ export {
   LANGUAGE_OPTIONS,
   SCHEME_CATEGORIES,
   SCHEME_LEVELS,
+  STATE_FILTER_OPTIONS,
   THEME_OPTIONS,
 } from './options';
