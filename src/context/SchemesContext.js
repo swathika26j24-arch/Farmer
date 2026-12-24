@@ -8,10 +8,19 @@ export const SchemesContext = createContext(null);
 
 export function SchemesProvider({ children }) {
   const schemes = useMemo(() => getLocalSchemes(), []);
+  const validSchemeIds = useMemo(() => new Set(schemes.map((s) => s.id)), [schemes]);
   const [savedIds, setSavedIds] = useState([]);
   const [compareIds, setCompareIds] = useState([]);
   const [guideProgress, setGuideProgress] = useState({});
   const [hydrated, setHydrated] = useState(false);
+
+  const normalizeIds = useCallback(
+    (raw) => {
+      if (!Array.isArray(raw)) return [];
+      return [...new Set(raw.filter((id) => typeof id === 'string' && validSchemeIds.has(id)))];
+    },
+    [validSchemeIds]
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -21,8 +30,8 @@ export function SchemesProvider({ children }) {
       readStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, {}),
     ]).then(([saved, compare, progress]) => {
       if (mounted) {
-        setSavedIds(Array.isArray(saved) ? saved : []);
-        setCompareIds(Array.isArray(compare) ? compare.slice(0, MAX_COMPARE) : []);
+        setSavedIds(normalizeIds(saved));
+        setCompareIds(normalizeIds(compare).slice(0, MAX_COMPARE));
         setGuideProgress(progress && typeof progress === 'object' ? progress : {});
         setHydrated(true);
       }
@@ -30,7 +39,7 @@ export function SchemesProvider({ children }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [normalizeIds]);
 
   useEffect(() => {
     if (hydrated) writeStorageJSON(STORAGE_KEYS.SAVED_IDS, savedIds);
@@ -44,11 +53,30 @@ export function SchemesProvider({ children }) {
     if (hydrated) writeStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, guideProgress);
   }, [guideProgress, hydrated]);
 
-  const toggleSaved = useCallback((schemeId) => {
-    setSavedIds((prev) =>
-      prev.includes(schemeId) ? prev.filter((id) => id !== schemeId) : [schemeId, ...prev]
-    );
+  const saveScheme = useCallback((schemeId) => {
+    if (!validSchemeIds.has(schemeId)) return;
+    setSavedIds((prev) => (prev.includes(schemeId) ? prev : [schemeId, ...prev]));
+  }, [validSchemeIds]);
+
+  const removeSaved = useCallback((schemeId) => {
+    setSavedIds((prev) => prev.filter((id) => id !== schemeId));
   }, []);
+
+  const clearSaved = useCallback(() => {
+    setSavedIds([]);
+  }, []);
+
+  const reloadSavedFromStorage = useCallback(async () => {
+    const stored = await readStorageJSON(STORAGE_KEYS.SAVED_IDS, []);
+    setSavedIds(normalizeIds(stored));
+  }, [normalizeIds]);
+
+  const toggleSaved = useCallback((schemeId) => {
+    setSavedIds((prev) => {
+      if (prev.includes(schemeId)) return prev.filter((id) => id !== schemeId);
+      return validSchemeIds.has(schemeId) ? [schemeId, ...prev] : prev;
+    });
+  }, [validSchemeIds]);
 
   const isSaved = useCallback((schemeId) => savedIds.includes(schemeId), [savedIds]);
 
@@ -201,6 +229,10 @@ export function SchemesProvider({ children }) {
       guideProgress,
       maxCompare: MAX_COMPARE,
       toggleSaved,
+      saveScheme,
+      removeSaved,
+      clearSaved,
+      reloadSavedFromStorage,
       isSaved,
       toggleCompare,
       removeCompare,
@@ -219,6 +251,10 @@ export function SchemesProvider({ children }) {
       compareIds,
       guideProgress,
       toggleSaved,
+      saveScheme,
+      removeSaved,
+      clearSaved,
+      reloadSavedFromStorage,
       isSaved,
       toggleCompare,
       removeCompare,
