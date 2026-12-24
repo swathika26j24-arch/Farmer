@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSettings } from '../../hooks';
 import { radius, spacing, typography } from '../../theme';
 
-export function CompareTray({ count, max = 3, onCompare, onClear }) {
+export function CompareTray({ count, max = 4, onCompare, onClear }) {
   const { themeColors } = useSettings();
   if (count === 0) return null;
 

@@ -2,7 +2,7 @@ import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
 import { STORAGE_KEYS } from '../constants';
 import { getLocalSchemes, readStorageJSON, writeStorageJSON } from '../services';
 
-export const MAX_COMPARE = 3;
+export const MAX_COMPARE = 4;
 
 export const SchemesContext = createContext(null);
 

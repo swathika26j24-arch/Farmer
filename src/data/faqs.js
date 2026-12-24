@@ -18,7 +18,7 @@ export const FAQS = [
     topic: 'compare',
     question: 'How many schemes can I compare at once?',
     answer:
-      'You can select up to 3 schemes from the Schemes or Saved Schemes tabs and open Compare to view their benefits, subsidy amounts, documents, and deadlines side by side.',
+      'You can select up to 4 schemes from the Schemes tab, Saved Schemes tab, or directly inside Compare to view their benefits, eligibility, required documents, and application procedures side by side.',
   },
   {
     id: 'faq-4',

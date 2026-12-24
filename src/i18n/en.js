@@ -63,9 +63,9 @@ export const en = {
         badge: 'Benefit Comparison',
         title: 'Compare benefits side by side',
         description:
-          'Select up to 3 schemes to compare subsidy amounts, deadlines, documents, and application steps before you apply.',
+          'Select up to 4 schemes to compare benefits, eligibility, documents, and application procedures before you apply.',
         points: [
-          'Compare up to 3 schemes at once',
+          'Compare up to 4 schemes at once',
           'Highlight key differences clearly',
           'Jump straight to the step-by-step guide',
         ],
