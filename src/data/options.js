@@ -63,7 +63,7 @@ export const IRRIGATION_TYPES = [
 
 export const LANGUAGE_OPTIONS = [
   { id: 'en', label: 'English', native: 'English' },
-  { id: 'ta', label: 'Tamil', native: 'தமிழ் (Coming soon)' },
+  { id: 'ta', label: 'Tamil', native: 'தமிழ்' },
   { id: 'hi', label: 'Hindi', native: 'हिन्दी (Coming soon)' },
 ];
 

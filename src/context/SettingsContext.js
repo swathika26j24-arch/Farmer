@@ -9,6 +9,7 @@ const DEFAULT_SETTINGS = {
   themeMode: 'system',
   notificationsEnabled: true,
   offlineCacheEnabled: true,
+  hasCompletedOnboarding: false,
 };
 
 export const SettingsContext = createContext(null);

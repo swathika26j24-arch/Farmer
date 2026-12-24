@@ -1,4 +1,6 @@
 export const ROUTES = {
+  SPLASH: 'Splash',
+  ONBOARDING: 'Onboarding',
   MAIN_TABS: 'MainTabs',
   HOME: 'Home',
   SCHEMES: 'Schemes',

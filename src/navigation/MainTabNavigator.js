@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { ROUTES } from '../constants';
-import { useSettings } from '../hooks';
+import { useSettings, useTranslation } from '../hooks';
 import { HomeScreen, ProfileScreen, SavedSchemesScreen, SchemesScreen } from '../screens';
 
 const Tab = createBottomTabNavigator();
@@ -15,6 +15,7 @@ const TAB_ICONS = {
 
 export function MainTabNavigator() {
   const { themeColors } = useSettings();
+  const { t } = useTranslation();
 
   return (
     <Tab.Navigator
@@ -35,14 +36,22 @@ export function MainTabNavigator() {
         },
       })}
     >
-      <Tab.Screen name={ROUTES.HOME} component={HomeScreen} options={{ title: 'Kisora' }} />
-      <Tab.Screen name={ROUTES.SCHEMES} component={SchemesScreen} options={{ title: 'Schemes' }} />
+      <Tab.Screen name={ROUTES.HOME} component={HomeScreen} options={{ title: t.tabs.home }} />
+      <Tab.Screen
+        name={ROUTES.SCHEMES}
+        component={SchemesScreen}
+        options={{ title: t.tabs.schemes }}
+      />
       <Tab.Screen
         name={ROUTES.SAVED_SCHEMES}
         component={SavedSchemesScreen}
-        options={{ title: 'Saved' }}
+        options={{ title: t.tabs.saved }}
       />
-      <Tab.Screen name={ROUTES.PROFILE} component={ProfileScreen} options={{ title: 'Profile' }} />
+      <Tab.Screen
+        name={ROUTES.PROFILE}
+        component={ProfileScreen}
+        options={{ title: t.tabs.profile }}
+      />
     </Tab.Navigator>
   );
 }

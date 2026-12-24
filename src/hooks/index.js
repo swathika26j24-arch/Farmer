@@ -7,3 +7,4 @@ export { useSavedSchemes } from './useSavedSchemes';
 export { useSchemes } from './useSchemes';
 export { useSettings } from './useSettings';
 export { useTheme } from './useTheme';
+export { useTranslation } from './useTranslation';

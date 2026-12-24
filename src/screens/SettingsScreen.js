@@ -3,11 +3,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, ScreenContainer } from '../components';
 import { APP_CONFIG, STORAGE_KEYS } from '../constants';
 import { LANGUAGE_OPTIONS, THEME_OPTIONS } from '../data';
-import { useHistory, useProfile, useSchemes, useSettings, useTheme } from '../hooks';
+import { useHistory, useProfile, useSchemes, useSettings, useTheme, useTranslation } from '../hooks';
 import { removeStorageKeys } from '../services';
 
 export function SettingsScreen() {
   const { settings, updateSettings, resetSettings } = useSettings();
+  const { t } = useTranslation();
   const { colors, layout, radius, spacing, typography } = useTheme();
   const { resetProfile } = useProfile();
   const { resetSchemesState } = useSchemes();
@@ -119,7 +120,7 @@ export function SettingsScreen() {
           </Text>
           {LANGUAGE_OPTIONS.map((lang, idx) => {
             const active = settings.language === lang.id;
-            const disabled = lang.id !== 'en';
+            const disabled = lang.id !== 'en' && lang.id !== 'ta';
             return (
               <Pressable
                 key={lang.id}
@@ -220,6 +221,14 @@ export function SettingsScreen() {
           >
             {APP_CONFIG.name} v{APP_CONFIG.version} · All data is stored locally on your device.
           </Text>
+          <Button
+            title={t.settings.replayOnboarding}
+            icon="sparkles-outline"
+            variant="outline"
+            onPress={() => updateSettings({ hasCompletedOnboarding: false })}
+            fullWidth
+            style={{ marginBottom: spacing.sm + 2 }}
+          />
           <Button
             title="Reset All Local Data"
             icon="trash-outline"

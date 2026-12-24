@@ -1,23 +1,45 @@
+import { useState } from 'react';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 import { ROUTES } from '../constants';
-import { useSettings } from '../hooks';
+import { useSettings, useTranslation } from '../hooks';
 import {
   ApplicationGuideScreen,
   CompareScreen,
   EligibilityScreen,
   HelpScreen,
   HistoryScreen,
+  OnboardingScreen,
   SchemeDetailsScreen,
   SettingsScreen,
+  SplashScreen,
 } from '../screens';
 import { MainTabNavigator } from './MainTabNavigator';
 
 const Stack = createNativeStackNavigator();
 
 export function AppNavigator() {
-  const { isDark, themeColors } = useSettings();
+  const { isDark, themeColors, settings, updateSettings, hydrated } = useSettings();
+  const { t } = useTranslation();
+  const [splashDone, setSplashDone] = useState(false);
+
+  if (!hydrated || !splashDone) {
+    return (
+      <SplashScreen
+        ready={hydrated}
+        onFinish={() => setSplashDone(true)}
+      />
+    );
+  }
+
+  if (!settings.hasCompletedOnboarding) {
+    return (
+      <OnboardingScreen
+        onComplete={() => updateSettings({ hasCompletedOnboarding: true })}
+      />
+    );
+  }
 
   const baseTheme = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
@@ -52,37 +74,37 @@ export function AppNavigator() {
           <Stack.Screen
             name={ROUTES.SCHEME_DETAILS}
             component={SchemeDetailsScreen}
-            options={{ title: 'Scheme Details' }}
+            options={{ title: t.headers.schemeDetails }}
           />
           <Stack.Screen
             name={ROUTES.ELIGIBILITY}
             component={EligibilityScreen}
-            options={{ title: 'Eligibility Check' }}
+            options={{ title: t.headers.eligibility }}
           />
           <Stack.Screen
             name={ROUTES.COMPARE}
             component={CompareScreen}
-            options={{ title: 'Compare Schemes' }}
+            options={{ title: t.headers.compare }}
           />
           <Stack.Screen
             name={ROUTES.APPLICATION_GUIDE}
             component={ApplicationGuideScreen}
-            options={{ title: 'Application Guide' }}
+            options={{ title: t.headers.applicationGuide }}
           />
           <Stack.Screen
             name={ROUTES.HISTORY}
             component={HistoryScreen}
-            options={{ title: 'History' }}
+            options={{ title: t.headers.history }}
           />
           <Stack.Screen
             name={ROUTES.SETTINGS}
             component={SettingsScreen}
-            options={{ title: 'Settings' }}
+            options={{ title: t.headers.settings }}
           />
           <Stack.Screen
             name={ROUTES.HELP}
             component={HelpScreen}
-            options={{ title: 'Help & FAQs' }}
+            options={{ title: t.headers.help }}
           />
         </Stack.Navigator>
       </NavigationContainer>
