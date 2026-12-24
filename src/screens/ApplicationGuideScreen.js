@@ -3,7 +3,7 @@ import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, FilterChips, Input, ScreenContainer, StatusBadge } from '../components';
 import { ROUTES } from '../constants';
-import { useHistory, useSchemes, useTheme } from '../hooks';
+import { useHistory, useReminders, useSchemes, useSettings, useTheme } from '../hooks';
 import { getSchemeById } from '../services';
 import {
   DOC_STATUS,
@@ -25,6 +25,9 @@ export function ApplicationGuideScreen({ navigation, route }) {
     resetGuideProgress,
   } = useSchemes();
   const { addHistoryEntry } = useHistory();
+  const { settings } = useSettings();
+  const { reminders, permissionState, addReminder, toggleReminderCompleted, deleteReminder } =
+    useReminders();
 
   const [docFilter, setDocFilter] = useState('all');
   const scheme = getSchemeById(schemes, schemeId);
@@ -585,6 +588,135 @@ export function ApplicationGuideScreen({ navigation, route }) {
             surface="cream"
             helperText="Stored only on this device for your reference."
           />
+        </Card>
+
+        {/* 4. Optional Local Document Reminder */}
+        <Card variant="cream" style={{ marginBottom: spacing.md }}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="alarm-outline" size={18} color={colors.primary} />
+            <Text style={[typography.textVariants.subheading, { color: colors.text, flex: 1 }]}>
+              Optional Task Reminder
+            </Text>
+            <StatusBadge
+              label={permissionState.status === 'granted' ? 'Alerts On' : 'Optional'}
+              tone={permissionState.status === 'granted' ? 'success' : 'neutral'}
+            />
+          </View>
+          <Text
+            style={[
+              typography.textVariants.caption,
+              { color: colors.textSecondary, marginBottom: spacing.sm },
+            ]}
+          >
+            {stats.pending > 0
+              ? `Remind yourself to prepare ${stats.pending} pending ${
+                  stats.pending === 1 ? 'document' : 'documents'
+                } for ${scheme.shortTitle}.`
+              : `Set an optional reminder to follow up on ${scheme.shortTitle}.`}
+          </Text>
+
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {[
+              { label: 'In 1 hour', getDate: () => new Date(Date.now() + 60 * 60 * 1000) },
+              {
+                label: 'Tomorrow 9 AM',
+                getDate: () => {
+                  const d = new Date();
+                  d.setDate(d.getDate() + 1);
+                  d.setHours(9, 0, 0, 0);
+                  return d;
+                },
+              },
+              {
+                label: 'In 3 days',
+                getDate: () => {
+                  const d = new Date();
+                  d.setDate(d.getDate() + 3);
+                  d.setHours(9, 0, 0, 0);
+                  return d;
+                },
+              },
+            ].map((preset) => (
+              <Button
+                key={preset.label}
+                title={preset.label}
+                variant="secondary"
+                size="sm"
+                icon="notifications-outline"
+                onPress={async () => {
+                  const { reminder, permissionStatus } = await addReminder({
+                    schemeId: scheme.id,
+                    title:
+                      stats.pending > 0
+                        ? `Prepare docs for ${scheme.shortTitle}`
+                        : `Check ${scheme.shortTitle} application`,
+                    note:
+                      stats.pending > 0
+                        ? `${stats.pending} document(s) still pending in your Kisora checklist.`
+                        : 'Open Kisora to review your application steps.',
+                    remindAt: preset.getDate(),
+                    askPermission: settings.notificationsEnabled,
+                  });
+                  if (reminder.scheduled) {
+                    Alert.alert('Reminder set', `Local notification scheduled (${preset.label}).`);
+                  } else if (permissionStatus === 'denied') {
+                    Alert.alert(
+                      'Saved in-app only',
+                      'Notifications are denied. Enable them in Settings if you want timed alerts.',
+                      [
+                        { text: 'OK', style: 'cancel' },
+                        { text: 'Open Settings', onPress: () => Linking.openSettings() },
+                      ]
+                    );
+                  } else {
+                    Alert.alert('Reminder saved', 'Task saved locally inside Kisora.');
+                  }
+                }}
+              />
+            ))}
+          </View>
+
+          {reminders
+            .filter((r) => r.schemeId === scheme.id)
+            .map((rem) => (
+              <View
+                key={rem.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  marginTop: spacing.sm,
+                  padding: 10,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                }}
+              >
+                <Pressable onPress={() => toggleReminderCompleted(rem.id)} hitSlop={8}>
+                  <Ionicons
+                    name={rem.completed ? 'checkbox' : 'square-outline'}
+                    size={20}
+                    color={rem.completed ? colors.primary : colors.textMuted}
+                  />
+                </Pressable>
+                <Text
+                  style={[
+                    typography.textVariants.caption,
+                    {
+                      flex: 1,
+                      color: rem.completed ? colors.textMuted : colors.text,
+                      textDecorationLine: rem.completed ? 'line-through' : 'none',
+                    },
+                  ]}
+                >
+                  {rem.title} · {rem.scheduled ? 'Scheduled' : 'In-app'}
+                </Text>
+                <Pressable onPress={() => deleteReminder(rem.id)} hitSlop={8}>
+                  <Ionicons name="trash-outline" size={16} color={colors.error} />
+                </Pressable>
+              </View>
+            ))}
         </Card>
 
         <Button

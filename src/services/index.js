@@ -6,5 +6,13 @@ export {
   evaluateEligibility,
   getEligibilityMeta,
 } from './eligibilityEngine';
+export {
+  cancelAllLocalReminders,
+  cancelLocalReminder,
+  ensureAndroidNotificationChannel,
+  getNotificationPermissionState,
+  requestNotificationPermission,
+  scheduleLocalReminder,
+} from './notificationService';
 export { countActiveFilters, filterSchemes, getLocalSchemes, getSchemeById } from './schemeService';
 export { readStorageJSON, removeStorageKeys, writeStorageJSON } from './storageService';

@@ -5,4 +5,5 @@ export const STORAGE_KEYS = {
   GUIDE_PROGRESS: '@kisora/v1/guide_progress',
   HISTORY: '@kisora/v1/history',
   SETTINGS: '@kisora/v1/settings',
+  REMINDERS: '@kisora/v1/reminders',
 };

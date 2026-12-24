@@ -3,6 +3,7 @@ export { useCompare } from './useCompare';
 export { useEligibility } from './useEligibility';
 export { useHistory } from './useHistory';
 export { useProfile } from './useProfile';
+export { useReminders } from './useReminders';
 export { useSavedSchemes } from './useSavedSchemes';
 export { useSchemes } from './useSchemes';
 export { useSettings } from './useSettings';

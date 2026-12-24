@@ -1,5 +1,6 @@
 import { HistoryProvider } from './HistoryContext';
 import { ProfileProvider } from './ProfileContext';
+import { RemindersProvider } from './RemindersContext';
 import { SchemesProvider } from './SchemesContext';
 import { SettingsProvider } from './SettingsContext';
 
@@ -8,7 +9,9 @@ export function AppProviders({ children }) {
     <SettingsProvider>
       <ProfileProvider>
         <SchemesProvider>
-          <HistoryProvider>{children}</HistoryProvider>
+          <RemindersProvider>
+            <HistoryProvider>{children}</HistoryProvider>
+          </RemindersProvider>
         </SchemesProvider>
       </ProfileProvider>
     </SettingsProvider>
