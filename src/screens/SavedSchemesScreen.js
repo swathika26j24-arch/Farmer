@@ -22,10 +22,11 @@ import {
 } from '../components';
 import { ROUTES } from '../constants';
 import { SCHEME_CATEGORIES } from '../data';
-import { useCompare, useEligibility, useSavedSchemes, useTheme } from '../hooks';
+import { useCompare, useEligibility, useSavedSchemes, useTheme, useTranslation } from '../hooks';
 
 export function SavedSchemesScreen({ navigation }) {
   const { colors, layout, radius, spacing, typography } = useTheme();
+  const { t } = useTranslation();
   const {
     savedSchemes,
     hydrated,
@@ -131,7 +132,7 @@ export function SavedSchemesScreen({ navigation }) {
               { color: colors.textSecondary, marginTop: spacing.sm },
             ]}
           >
-            Restoring saved schemes...
+            {t.saved.restoring}
           </Text>
         </View>
       </ScreenContainer>
@@ -153,7 +154,7 @@ export function SavedSchemesScreen({ navigation }) {
           <SearchBar
             value={query}
             onChangeText={setQuery}
-            placeholder="Search your saved schemes..."
+            placeholder={t.saved.searchPlaceholder}
           />
           {categoryOptions.length > 2 ? (
             <FilterChips
@@ -194,7 +195,7 @@ export function SavedSchemesScreen({ navigation }) {
                     {savedSchemes.length === 1 ? 'scheme' : 'schemes'}
                   </Text>
                   <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
-                    Stored offline with AsyncStorage · pull to refresh
+                    {t.saved.storageNote}
                   </Text>
                 </View>
                 <Pressable onPress={confirmClearAll} hitSlop={8}>
@@ -204,7 +205,7 @@ export function SavedSchemesScreen({ navigation }) {
                       { color: colors.error, fontWeight: typography.weights.bold },
                     ]}
                   >
-                    Clear all
+                    {t.common.clearAll}
                   </Text>
                 </Pressable>
               </View>
@@ -226,17 +227,17 @@ export function SavedSchemesScreen({ navigation }) {
           savedSchemes.length === 0 ? (
             <EmptyState
               icon="bookmark-outline"
-              title="No saved schemes yet"
-              message="Bookmark schemes while browsing so they stay available offline and restore automatically when you reopen Kisora."
-              actionLabel="Browse Schemes"
+              title={t.saved.emptyTitle}
+              message={t.saved.emptyDesc}
+              actionLabel={t.common.browseSchemes}
               onAction={() => navigation.navigate(ROUTES.SCHEMES)}
             />
           ) : (
             <EmptyState
               icon="search-outline"
-              title="No saved matches"
-              message="Try clearing your search or switching category filter."
-              actionLabel="Clear Filters"
+              title={t.saved.emptySearchTitle}
+              message={t.saved.emptySearchDesc}
+              actionLabel={t.common.clearFilters}
               onAction={() => {
                 setQuery('');
                 setCategory('all');
@@ -266,7 +267,7 @@ export function SavedSchemesScreen({ navigation }) {
           >
             Removed {lastRemoved.shortTitle}
           </Text>
-          <Button title="Undo" variant="cream" size="sm" onPress={handleUndo} />
+          <Button title={t.common.undo} variant="cream" size="sm" onPress={handleUndo} />
           <Pressable onPress={() => setLastRemoved(null)} hitSlop={8}>
             <Ionicons name="close" size={18} color="rgba(250,246,236,0.8)" />
           </Pressable>

@@ -56,7 +56,7 @@ export function SettingsScreen() {
               { color: colors.text, marginBottom: spacing.sm },
             ]}
           >
-            Appearance
+            {t.settings.appearance}
           </Text>
           <View style={styles.optionRow}>
             {THEME_OPTIONS.map((opt) => {
@@ -116,7 +116,15 @@ export function SettingsScreen() {
               { color: colors.text, marginBottom: spacing.xs },
             ]}
           >
-            Language
+            {t.settings.language}
+          </Text>
+          <Text
+            style={[
+              typography.textVariants.caption,
+              { color: colors.textMuted, marginBottom: spacing.xs },
+            ]}
+          >
+            {t.settings.languageHint}
           </Text>
           {LANGUAGE_OPTIONS.map((lang, idx) => {
             const active = settings.language === lang.id;
@@ -160,7 +168,7 @@ export function SettingsScreen() {
               { color: colors.text, marginBottom: spacing.xs },
             ]}
           >
-            Preferences
+            {t.settings.preferences}
           </Text>
           <View
             style={[
@@ -173,10 +181,10 @@ export function SettingsScreen() {
           >
             <View style={styles.switchBody}>
               <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
-                Deadline reminders
+                {t.settings.deadlineReminders}
               </Text>
               <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
-                Save preference for future notification alerts
+                {t.settings.deadlineRemindersSub}
               </Text>
             </View>
             <Switch
@@ -189,10 +197,10 @@ export function SettingsScreen() {
           <View style={styles.switchRow}>
             <View style={styles.switchBody}>
               <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
-                Offline catalog mode
+                {t.settings.offlineMode}
               </Text>
               <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
-                Keep schemes and checklists available without internet
+                {t.settings.offlineModeSub}
               </Text>
             </View>
             <Switch
@@ -211,7 +219,7 @@ export function SettingsScreen() {
               { color: colors.text, marginBottom: spacing.xs },
             ]}
           >
-            Data & About
+            {t.settings.dataAbout}
           </Text>
           <Text
             style={[
@@ -230,7 +238,7 @@ export function SettingsScreen() {
             style={{ marginBottom: spacing.sm + 2 }}
           />
           <Button
-            title="Reset All Local Data"
+            title={t.settings.resetAllData}
             icon="trash-outline"
             variant="danger"
             onPress={handleResetAll}

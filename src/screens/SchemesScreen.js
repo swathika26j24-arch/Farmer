@@ -18,7 +18,7 @@ import {
   SCHEMES_DATASET_META,
   STATE_FILTER_OPTIONS,
 } from '../data';
-import { useCompare, useEligibility, useSavedSchemes, useSchemes, useTheme } from '../hooks';
+import { useCompare, useEligibility, useSavedSchemes, useSchemes, useTheme, useTranslation } from '../hooks';
 import { countActiveFilters, filterSchemes } from '../services';
 import { formatDate } from '../utils';
 
@@ -32,6 +32,7 @@ const ELIG_RANK = { eligible: 0, partial: 1, not_eligible: 2 };
 
 export function SchemesScreen({ navigation, route }) {
   const { colors, layout, radius, spacing, typography } = useTheme();
+  const { t } = useTranslation();
   const { schemes } = useSchemes();
   const { isSaved, toggleSaved } = useSavedSchemes();
   const { compareIds, maxCompare, toggleCompare, clearCompare } = useCompare();
@@ -187,10 +188,10 @@ export function SchemesScreen({ navigation, route }) {
 
   const emptyTitle = query.trim()
     ? `No results for "${query.trim()}"`
-    : 'No schemes match these filters';
+    : t.schemes.emptyTitle;
   const emptyMessage = query.trim()
-    ? 'Try a shorter keyword like PM-KISAN, loan, solar, or clear your active filters.'
-    : 'Try switching state, benefit type, category, or government coverage.';
+    ? t.schemes.emptySearchDesc
+    : t.schemes.emptyDesc;
 
   return (
     <ScreenContainer padded={false}>
@@ -210,7 +211,7 @@ export function SchemesScreen({ navigation, route }) {
         <SearchBar
           value={query}
           onChangeText={setQuery}
-          placeholder="Search name, crop, ministry, benefit..."
+          placeholder={t.schemes.searchPlaceholder}
         />
 
         <FilterChips
@@ -249,7 +250,7 @@ export function SchemesScreen({ navigation, route }) {
                   filtersOpen || drawerFilterCount > 0 ? colors.primary : colors.textSecondary,
               }}
             >
-              Filters{drawerFilterCount > 0 ? ` (${drawerFilterCount})` : ''}
+              {t.common.filters}{drawerFilterCount > 0 ? ` (${drawerFilterCount})` : ''}
             </Text>
             <Ionicons
               name={filtersOpen ? 'chevron-up' : 'chevron-down'}
@@ -302,7 +303,7 @@ export function SchemesScreen({ navigation, route }) {
                 color: colors.primary,
               }}
             >
-              Match
+              {t.common.match}
             </Text>
           </Pressable>
         </View>
@@ -310,7 +311,7 @@ export function SchemesScreen({ navigation, route }) {
         {filtersOpen ? (
           <Card variant="cream" padding="sm" style={{ marginTop: spacing.sm }}>
             <Text style={[typography.textVariants.caption, { color: colors.textMuted, fontWeight: typography.weights.bold }]}>
-              GOVERNMENT COVERAGE
+              {t.schemes.coverageLabel}
             </Text>
             <FilterChips
               options={SCHEME_LEVELS}
@@ -320,7 +321,7 @@ export function SchemesScreen({ navigation, route }) {
             />
 
             <Text style={[typography.textVariants.caption, { color: colors.textMuted, fontWeight: typography.weights.bold }]}>
-              BENEFIT TYPE
+              {t.schemes.benefitLabel}
             </Text>
             <FilterChips
               options={BENEFIT_TYPES}
@@ -330,7 +331,7 @@ export function SchemesScreen({ navigation, route }) {
             />
 
             <Text style={[typography.textVariants.caption, { color: colors.textMuted, fontWeight: typography.weights.bold }]}>
-              STATE
+              {t.schemes.stateLabel}
             </Text>
             <FilterChips
               options={STATE_FILTER_OPTIONS}
@@ -436,7 +437,7 @@ export function SchemesScreen({ navigation, route }) {
             icon="search-outline"
             title={emptyTitle}
             message={emptyMessage}
-            actionLabel="Clear Filters"
+            actionLabel={t.common.clearFilters}
             onAction={resetFilters}
           />
         }

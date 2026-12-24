@@ -3,7 +3,7 @@ import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, EmptyState, FilterChips, ScreenContainer, StatusBadge } from '../components';
 import { ROUTES } from '../constants';
-import { useHistory, useTheme } from '../hooks';
+import { useHistory, useTheme, useTranslation } from '../hooks';
 import { formatDate, formatRelativeTime } from '../utils';
 
 const HISTORY_FILTERS = [
@@ -23,6 +23,7 @@ const TYPE_META = {
 
 export function HistoryScreen({ navigation }) {
   const { colors, layout, radius, spacing, typography } = useTheme();
+  const { t } = useTranslation();
   const {
     entries,
     removeHistoryEntry,
@@ -43,12 +44,14 @@ export function HistoryScreen({ navigation }) {
   }, [entries]);
 
   const filterOptions = useMemo(
-    () =>
-      HISTORY_FILTERS.map((f) => ({
-        ...f,
-        count: f.id === 'all' ? entries.length : counts[f.id] || 0,
-      })),
-    [entries.length, counts]
+    () => [
+      { id: 'all', label: t.history.all, count: entries.length },
+      { id: 'view', label: t.history.viewed, count: counts.view },
+      { id: 'eligibility', label: t.history.eligibility, count: counts.eligibility },
+      { id: 'compare', label: t.history.compare, count: counts.compare },
+      { id: 'guide', label: t.history.guides, count: counts.guide },
+    ],
+    [entries.length, counts, t]
   );
 
   const filtered = useMemo(
@@ -176,7 +179,7 @@ export function HistoryScreen({ navigation }) {
                     {counts.view}
                   </Text>
                   <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                    Viewed
+                    {t.history.viewed}
                   </Text>
                 </View>
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -185,7 +188,7 @@ export function HistoryScreen({ navigation }) {
                     {counts.eligibility}
                   </Text>
                   <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                    Checks
+                    {t.history.checks}
                   </Text>
                 </View>
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -194,7 +197,7 @@ export function HistoryScreen({ navigation }) {
                     {counts.compare}
                   </Text>
                   <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                    Compares
+                    {t.history.compares}
                   </Text>
                 </View>
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -203,7 +206,7 @@ export function HistoryScreen({ navigation }) {
                     {counts.guide}
                   </Text>
                   <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                    Guides
+                    {t.history.guides}
                   </Text>
                 </View>
               </View>
@@ -269,9 +272,9 @@ export function HistoryScreen({ navigation }) {
         ListEmptyComponent={
           <EmptyState
             icon="time-outline"
-            title={filter === 'all' ? 'No decision history yet' : 'No matching records'}
-            message="Viewed schemes, eligibility checks, comparisons, and saved guide progress appear here automatically."
-            actionLabel={filter !== 'all' ? 'Show All History' : 'Browse Schemes'}
+            title={filter === 'all' ? t.history.emptyTitle : t.history.emptyFilteredTitle}
+            message={t.history.emptyDesc}
+            actionLabel={filter !== 'all' ? t.history.all : t.common.browseSchemes}
             onAction={() =>
               filter !== 'all'
                 ? setFilter('all')
@@ -315,9 +318,9 @@ export function HistoryScreen({ navigation }) {
             style={[typography.textVariants.caption, { color: colors.white, flex: 1 }]}
             numberOfLines={1}
           >
-            Deleted history record
+            {t.history.deletedRecord}
           </Text>
-          <Button title="Undo" variant="cream" size="sm" onPress={handleUndoDelete} />
+          <Button title={t.common.undo} variant="cream" size="sm" onPress={handleUndoDelete} />
           <Pressable onPress={() => setLastDeleted(null)} hitSlop={8}>
             <Ionicons name="close" size={18} color="rgba(250,246,236,0.8)" />
           </Pressable>

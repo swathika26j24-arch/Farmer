@@ -4,11 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Input, ScreenContainer } from '../components';
 import { ROUTES } from '../constants';
 import { FARMER_CATEGORIES, INDIAN_STATES } from '../data';
-import { useHistory, useProfile, useSavedSchemes, useTheme } from '../hooks';
+import { useHistory, useProfile, useSavedSchemes, useTheme, useTranslation } from '../hooks';
 import { formatLandSize } from '../utils';
 
 export function ProfileScreen({ navigation }) {
   const { colors, layout, radius, spacing, typography } = useTheme();
+  const { t } = useTranslation();
   const { profile, updateProfile } = useProfile();
   const { savedIds } = useSavedSchemes();
   const { entries } = useHistory();
@@ -28,32 +29,32 @@ export function ProfileScreen({ navigation }) {
 
   const menuItems = [
     {
-      title: 'Saved Schemes',
-      subtitle: `${savedIds.length} bookmarked offline`,
+      title: t.profile.savedTitle,
+      subtitle: `${savedIds.length} · ${t.profile.savedSub}`,
       icon: 'bookmark-outline',
       onPress: () => navigation.navigate(ROUTES.SAVED_SCHEMES),
     },
     {
-      title: 'Eligibility Checker',
-      subtitle: 'Update farm details & match schemes',
+      title: t.profile.eligibilityTitle,
+      subtitle: t.profile.eligibilitySub,
       icon: 'checkmark-done-circle-outline',
       onPress: () => navigation.navigate(ROUTES.ELIGIBILITY),
     },
     {
-      title: 'History',
-      subtitle: `${entries.length} recent activities`,
+      title: t.profile.historyTitle,
+      subtitle: `${entries.length} · ${t.profile.historySub}`,
       icon: 'time-outline',
       onPress: () => navigation.navigate(ROUTES.HISTORY),
     },
     {
-      title: 'Settings',
-      subtitle: 'Theme, language & local data',
+      title: t.profile.settingsTitle,
+      subtitle: t.profile.settingsSub,
       icon: 'settings-outline',
       onPress: () => navigation.navigate(ROUTES.SETTINGS),
     },
     {
-      title: 'Help & FAQs',
-      subtitle: 'Guides, glossary & support',
+      title: t.profile.helpTitle,
+      subtitle: t.profile.helpSub,
       icon: 'help-circle-outline',
       onPress: () => navigation.navigate(ROUTES.HELP),
     },
@@ -77,7 +78,7 @@ export function ProfileScreen({ navigation }) {
             </View>
             <View style={styles.identity}>
               <Text style={[typography.textVariants.heading, { color: colors.text }]}>
-                {profile.name?.trim() || 'Kisora Farmer'}
+                {profile.name?.trim() || t.profile.defaultName}
               </Text>
               <Text style={[typography.textVariants.body, { color: colors.textSecondary }]}>
                 {[profile.district, profile.state].filter(Boolean).join(', ') || 'All India'}
@@ -169,7 +170,7 @@ export function ProfileScreen({ navigation }) {
                   })}
                 </ScrollView>
               </View>
-              <Button title="Save Profile" icon="checkmark-outline" onPress={handleSave} fullWidth />
+              <Button title={t.profile.saveProfile} icon="checkmark-outline" onPress={handleSave} fullWidth />
             </View>
           ) : (
             <View
@@ -187,7 +188,7 @@ export function ProfileScreen({ navigation }) {
             >
               <View style={styles.summaryCol}>
                 <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                  Land
+                  {t.profile.land}
                 </Text>
                 <Text
                   style={[
@@ -201,7 +202,7 @@ export function ProfileScreen({ navigation }) {
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
               <View style={styles.summaryCol}>
                 <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                  Category
+                  {t.profile.category}
                 </Text>
                 <Text
                   style={[
@@ -216,7 +217,7 @@ export function ProfileScreen({ navigation }) {
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
               <View style={styles.summaryCol}>
                 <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                  Crops
+                  {t.profile.crops}
                 </Text>
                 <Text
                   style={[

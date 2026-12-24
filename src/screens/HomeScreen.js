@@ -27,7 +27,7 @@ import { getDocumentChecklistStats } from '../utils';
 
 export function HomeScreen({ navigation }) {
   const { colors, layout, radius, spacing, typography } = useTheme();
-  const { language } = useTranslation();
+  const { t, language } = useTranslation();
   const { profile } = useProfile();
   const { schemes, guideProgress } = useSchemes();
   const { savedSchemes, savedIds, toggleSaved, isSaved } = useSavedSchemes();
@@ -86,8 +86,8 @@ export function HomeScreen({ navigation }) {
     navigation.navigate(ROUTES.SCHEMES, { initialQuery: query.trim(), initialCategory: 'all' });
   };
 
-  const greetingName = profile.name?.trim() || (language === 'ta' ? 'விவசாயி' : 'Farmer');
-  const greetingPrefix = language === 'ta' ? 'வணக்கம்' : 'Namaste';
+  const greetingName = profile.name?.trim() || t.home.defaultFarmer;
+  const greetingPrefix = t.home.greeting;
 
   return (
     <ScreenContainer padded={false}>
@@ -138,7 +138,7 @@ export function HomeScreen({ navigation }) {
               { color: colors.white, marginTop: spacing.xs, marginBottom: spacing.md },
             ]}
           >
-            Find farmer schemes made for you
+            {t.home.heroTitle}
           </Text>
 
           <View
@@ -159,7 +159,7 @@ export function HomeScreen({ navigation }) {
                 {summary.eligible}
               </Text>
               <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.85)' }]}>
-                Eligible
+                {t.home.statEligible}
               </Text>
             </Pressable>
             <View style={styles.statDivider} />
@@ -171,7 +171,7 @@ export function HomeScreen({ navigation }) {
                 {savedIds.length}
               </Text>
               <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.85)' }]}>
-                Saved
+                {t.home.statSaved}
               </Text>
             </Pressable>
             <View style={styles.statDivider} />
@@ -183,7 +183,7 @@ export function HomeScreen({ navigation }) {
                 {schemes.length}
               </Text>
               <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.85)' }]}>
-                Schemes
+                {t.home.statSchemes}
               </Text>
             </Pressable>
           </View>
@@ -194,7 +194,7 @@ export function HomeScreen({ navigation }) {
           <SearchBar
             value={query}
             onChangeText={setQuery}
-            placeholder="Search PM-KISAN, crop insurance, solar..."
+            placeholder={t.home.searchPlaceholder}
           />
 
           {query.trim().length > 0 ? (
@@ -239,14 +239,14 @@ export function HomeScreen({ navigation }) {
         {/* Quick Tools */}
         <View style={[styles.toolRow, { gap: spacing.sm, marginBottom: layout.sectionGap }]}>
           <Button
-            title="Check Eligibility"
+            title={t.home.checkEligibility}
             icon="shield-checkmark-outline"
             size="sm"
             onPress={() => navigation.navigate(ROUTES.ELIGIBILITY)}
             style={styles.toolBtn}
           />
           <Button
-            title={compareIds.length > 0 ? `Compare (${compareIds.length})` : 'Compare'}
+            title={compareIds.length > 0 ? `${t.common.compare} (${compareIds.length})` : t.common.compare}
             icon="git-compare-outline"
             variant="cream"
             size="sm"
@@ -257,8 +257,8 @@ export function HomeScreen({ navigation }) {
 
         {/* Scheme Categories */}
         <SectionHeader
-          title="Scheme Categories"
-          actionLabel="All"
+          title={t.home.categoriesTitle}
+          actionLabel={t.common.all}
           onAction={() => openCategory('all')}
         />
         <ScrollView
@@ -298,8 +298,8 @@ export function HomeScreen({ navigation }) {
 
         {/* Featured Schemes */}
         <SectionHeader
-          title="Featured Schemes"
-          actionLabel="View all"
+          title={t.home.featuredTitle}
+          actionLabel={t.common.viewAll}
           onAction={() => openCategory('all')}
         />
         <View style={{ marginBottom: spacing.sm }}>
@@ -319,9 +319,9 @@ export function HomeScreen({ navigation }) {
 
         {/* Saved Schemes Preview */}
         <SectionHeader
-          title="Saved Schemes"
-          subtitle="Available offline anytime"
-          actionLabel={savedSchemes.length > 0 ? 'See all' : 'Browse'}
+          title={t.home.savedTitle}
+          subtitle={t.home.savedSubtitle}
+          actionLabel={savedSchemes.length > 0 ? t.common.seeAll : t.common.browse}
           onAction={() =>
             navigation.navigate(savedSchemes.length > 0 ? ROUTES.SAVED_SCHEMES : ROUTES.SCHEMES)
           }
@@ -340,7 +340,7 @@ export function HomeScreen({ navigation }) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
-                  No schemes saved yet
+                  {t.home.noSavedTitle}
                 </Text>
                 <Text
                   style={[
@@ -348,7 +348,7 @@ export function HomeScreen({ navigation }) {
                     { color: colors.textSecondary, marginTop: 2 },
                   ]}
                 >
-                  Tap the bookmark icon on any scheme to keep it here for offline access.
+                  {t.home.noSavedDesc}
                 </Text>
               </View>
             </View>
@@ -403,8 +403,8 @@ export function HomeScreen({ navigation }) {
 
         {/* Application Guide Shortcuts */}
         <SectionHeader
-          title="Application Guide Shortcuts"
-          subtitle="Step-by-step document checklists"
+          title={t.home.guidesTitle}
+          subtitle={t.home.guidesSubtitle}
         />
         <Card variant="elevated" padding="none" style={{ marginBottom: layout.sectionGap }}>
           {guideShortcuts.map(({ scheme, done, total, pct }, idx) => (
@@ -476,7 +476,7 @@ export function HomeScreen({ navigation }) {
               <Ionicons name="time-outline" size={20} color={colors.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
-                  Continue where you left off
+                  {t.home.continueTitle}
                 </Text>
                 <Text
                   style={[typography.textVariants.caption, { color: colors.textSecondary }]}
