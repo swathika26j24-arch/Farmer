@@ -10,6 +10,15 @@ const ELIGIBILITY_META = {
   not_eligible: { label: 'Not a match', tone: 'error' },
 };
 
+const CATEGORY_LABELS = {
+  subsidy: 'Subsidy',
+  insurance: 'Insurance',
+  credit: 'Credit',
+  irrigation: 'Irrigation',
+  equipment: 'Equipment',
+  training: 'Advisory',
+};
+
 export function SchemeCard({
   scheme,
   onPress,
@@ -22,6 +31,9 @@ export function SchemeCard({
 }) {
   const { colors, radius, spacing, typography } = useTheme();
   const eligMeta = eligibilityStatus ? ELIGIBILITY_META[eligibilityStatus] : null;
+  const categoryLabel = CATEGORY_LABELS[scheme.category] || scheme.category;
+  const docCount = scheme.requiredDocuments?.length || 0;
+  const stepCount = scheme.applicationSteps?.length || 0;
 
   return (
     <Card
@@ -39,7 +51,13 @@ export function SchemeCard({
             label={scheme.level === 'central' ? 'Central' : scheme.states[0] || 'State'}
             tone="info"
           />
+          {!compact && categoryLabel ? (
+            <StatusBadge label={categoryLabel} tone="neutral" />
+          ) : null}
           {eligMeta ? <StatusBadge label={eligMeta.label} tone={eligMeta.tone} /> : null}
+          {!compact && scheme.isSampleData ? (
+            <StatusBadge label="Sample" tone="warning" />
+          ) : null}
         </View>
         {onToggleSave ? (
           <Pressable onPress={onToggleSave} hitSlop={10}>
@@ -74,7 +92,47 @@ export function SchemeCard({
         </Text>
       ) : null}
 
-      <View style={[styles.footer, { marginTop: spacing.xs }]}>
+      {!compact ? (
+        <View
+          style={[
+            styles.metaStrip,
+            {
+              backgroundColor: colors.creamSoft,
+              borderColor: colors.border,
+              borderRadius: radius.sm,
+              paddingHorizontal: spacing.sm,
+              paddingVertical: 5,
+              marginBottom: spacing.sm,
+            },
+          ]}
+        >
+          <View style={styles.metaItem}>
+            <Ionicons name="document-text-outline" size={13} color={colors.textMuted} />
+            <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
+              {docCount} docs
+            </Text>
+          </View>
+          <View style={styles.metaItem}>
+            <Ionicons name="list-outline" size={13} color={colors.textMuted} />
+            <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
+              {stepCount} steps
+            </Text>
+          </View>
+          <View style={styles.metaItem}>
+            <Text
+              style={[
+                typography.textVariants.caption,
+                { color: colors.primary, fontWeight: typography.weights.semibold },
+              ]}
+            >
+              Details
+            </Text>
+            <Ionicons name="chevron-forward" size={13} color={colors.primary} />
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.footer}>
         <View style={styles.amountRow}>
           <Ionicons name="sparkles-outline" size={14} color={colors.secondary} />
           <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
@@ -102,13 +160,11 @@ export function SchemeCard({
               color={inCompare ? colors.primary : colors.textSecondary}
             />
             <Text
-              style={[
-                {
-                  fontSize: typography.sizes.xs,
-                  fontWeight: typography.weights.semibold,
-                  color: inCompare ? colors.primary : colors.textSecondary,
-                },
-              ]}
+              style={{
+                fontSize: typography.sizes.xs,
+                fontWeight: typography.weights.semibold,
+                color: inCompare ? colors.primary : colors.textSecondary,
+              }}
             >
               {inCompare ? 'Selected' : 'Compare'}
             </Text>
@@ -123,12 +179,25 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
   },
   badges: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
+  },
+  metaStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   footer: {
     flexDirection: 'row',

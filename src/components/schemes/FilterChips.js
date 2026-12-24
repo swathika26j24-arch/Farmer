@@ -1,18 +1,23 @@
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
-import { useSettings } from '../../hooks';
-import { radius, spacing, typography } from '../../theme';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../hooks';
 
 export function FilterChips({ options, selectedId, onSelect, style }) {
-  const { themeColors } = useSettings();
+  const { colors, radius, spacing, typography } = useTheme();
 
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={[styles.container, style]}
+      contentContainerStyle={[
+        styles.container,
+        { gap: spacing.xs + 2, paddingVertical: spacing.xs },
+        style,
+      ]}
     >
       {options.map((opt) => {
         const active = opt.id === selectedId;
+        const textColor = active ? colors.textOnPrimary : colors.textSecondary;
         return (
           <Pressable
             key={opt.id}
@@ -20,18 +25,31 @@ export function FilterChips({ options, selectedId, onSelect, style }) {
             style={[
               styles.chip,
               {
-                backgroundColor: active ? themeColors.primary : themeColors.surface,
-                borderColor: active ? themeColors.primary : themeColors.border,
+                backgroundColor: active ? colors.primary : colors.surface,
+                borderColor: active ? colors.primary : colors.border,
+                borderRadius: radius.full,
+                paddingHorizontal: spacing.md - 2,
+                paddingVertical: spacing.xs + 3,
               },
             ]}
           >
+            {opt.icon ? (
+              <Ionicons
+                name={opt.icon}
+                size={14}
+                color={textColor}
+                style={{ marginRight: 5 }}
+              />
+            ) : null}
             <Text
-              style={[
-                styles.label,
-                { color: active ? themeColors.white : themeColors.textSecondary },
-              ]}
+              style={{
+                fontSize: typography.sizes.sm,
+                fontWeight: active ? typography.weights.semibold : typography.weights.medium,
+                color: textColor,
+              }}
             >
               {opt.label}
+              {opt.count !== undefined ? ` (${opt.count})` : ''}
             </Text>
           </Pressable>
         );
@@ -42,17 +60,11 @@ export function FilterChips({ options, selectedId, onSelect, style }) {
 
 const styles = StyleSheet.create({
   container: {
-    gap: spacing.xs + 2,
-    paddingVertical: spacing.xs,
+    alignItems: 'center',
   },
   chip: {
-    paddingHorizontal: spacing.md - 2,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.full,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
-  },
-  label: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.medium,
   },
 });

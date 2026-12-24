@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  Card,
   CompareTray,
   EmptyState,
   FilterChips,
@@ -11,13 +12,20 @@ import {
 } from '../components';
 import { ROUTES } from '../constants';
 import { SCHEME_CATEGORIES, SCHEME_LEVELS, SCHEMES_DATASET_META } from '../data';
-import { useCompare, useEligibility, useSavedSchemes, useSchemes, useSettings } from '../hooks';
+import { useCompare, useEligibility, useSavedSchemes, useSchemes, useTheme } from '../hooks';
 import { filterSchemes } from '../services';
-import { radius, spacing, typography } from '../theme';
 import { formatDate } from '../utils';
 
+const SORT_OPTIONS = [
+  { id: 'match', label: 'Best Match' },
+  { id: 'title', label: 'A–Z' },
+  { id: 'recent', label: 'Reviewed' },
+];
+
+const ELIG_RANK = { eligible: 0, partial: 1, not_eligible: 2 };
+
 export function SchemesScreen({ navigation, route }) {
-  const { themeColors } = useSettings();
+  const { colors, layout, radius, spacing, typography } = useTheme();
   const { schemes } = useSchemes();
   const { isSaved, toggleSaved } = useSavedSchemes();
   const { compareIds, maxCompare, toggleCompare, clearCompare } = useCompare();
@@ -26,6 +34,7 @@ export function SchemesScreen({ navigation, route }) {
   const [query, setQuery] = useState(route.params?.initialQuery || '');
   const [category, setCategory] = useState(route.params?.initialCategory || 'all');
   const [level, setLevel] = useState('all');
+  const [sortBy, setSortBy] = useState('match');
 
   useEffect(() => {
     if (route.params?.initialQuery !== undefined) {
@@ -41,21 +50,93 @@ export function SchemesScreen({ navigation, route }) {
     [evaluations]
   );
 
-  const filtered = useMemo(
-    () => filterSchemes(schemes, { query, category, level }),
-    [schemes, query, category, level]
+  const categoryOptions = useMemo(() => {
+    return SCHEME_CATEGORIES.map((cat) => {
+      const count =
+        cat.id === 'all'
+          ? schemes.length
+          : schemes.filter((s) => s.category === cat.id).length;
+      return { ...cat, count };
+    });
+  }, [schemes]);
+
+  const filtered = useMemo(() => {
+    const base = filterSchemes(schemes, { query, category, level });
+    return [...base].sort((a, b) => {
+      if (sortBy === 'title') {
+        return a.title.localeCompare(b.title);
+      }
+      if (sortBy === 'recent') {
+        const da = a.verificationDate || a.lastUpdated || '';
+        const db = b.verificationDate || b.lastUpdated || '';
+        return db.localeCompare(da);
+      }
+      const ra = ELIG_RANK[statusById[a.id]] ?? 1;
+      const rb = ELIG_RANK[statusById[b.id]] ?? 1;
+      return ra !== rb ? ra - rb : a.title.localeCompare(b.title);
+    });
+  }, [schemes, query, category, level, sortBy, statusById]);
+
+  const hasActiveFilters = query.trim().length > 0 || category !== 'all' || level !== 'all';
+
+  const resetFilters = useCallback(() => {
+    setQuery('');
+    setCategory('all');
+    setLevel('all');
+  }, []);
+
+  const cycleSort = useCallback(() => {
+    setSortBy((prev) => {
+      const idx = SORT_OPTIONS.findIndex((opt) => opt.id === prev);
+      return SORT_OPTIONS[(idx + 1) % SORT_OPTIONS.length].id;
+    });
+  }, []);
+
+  const handleToggleCompare = useCallback(
+    (schemeId) => {
+      const result = toggleCompare(schemeId);
+      if (result === 'full') {
+        Alert.alert(
+          'Compare limit reached',
+          `You can compare up to ${maxCompare} schemes at once.`
+        );
+      }
+    },
+    [toggleCompare, maxCompare]
   );
 
-  const handleToggleCompare = (schemeId) => {
-    const result = toggleCompare(schemeId);
-    if (result === 'full') {
-      Alert.alert('Compare limit reached', `You can compare up to ${maxCompare} schemes at once.`);
-    }
-  };
+  const renderSchemeItem = useCallback(
+    ({ item }) => (
+      <SchemeCard
+        scheme={item}
+        isSaved={isSaved(item.id)}
+        onToggleSave={() => toggleSaved(item.id)}
+        inCompare={compareIds.includes(item.id)}
+        onToggleCompare={() => handleToggleCompare(item.id)}
+        eligibilityStatus={statusById[item.id]}
+        onPress={() => navigation.navigate(ROUTES.SCHEME_DETAILS, { schemeId: item.id })}
+      />
+    ),
+    [isSaved, toggleSaved, compareIds, handleToggleCompare, statusById, navigation]
+  );
+
+  const activeSortLabel = SORT_OPTIONS.find((opt) => opt.id === sortBy)?.label || 'Best Match';
 
   return (
     <ScreenContainer padded={false}>
-      <View style={styles.headerBlock}>
+      <View
+        style={[
+          styles.headerBlock,
+          {
+            backgroundColor: colors.background,
+            paddingHorizontal: layout.screenPadding,
+            paddingTop: spacing.sm,
+            paddingBottom: spacing.xs,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: colors.border,
+          },
+        ]}
+      >
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -63,94 +144,134 @@ export function SchemesScreen({ navigation, route }) {
         />
 
         <FilterChips
-          options={SCHEME_CATEGORIES}
+          options={categoryOptions}
           selectedId={category}
           onSelect={setCategory}
-          style={styles.chips}
+          style={{ marginTop: spacing.xs }}
         />
 
-        <View style={styles.subRow}>
+        <View style={[styles.subRow, { gap: spacing.xs + 2 }]}>
           <FilterChips
             options={SCHEME_LEVELS}
             selectedId={level}
             onSelect={setLevel}
           />
-          <Pressable
-            onPress={() => navigation.navigate(ROUTES.ELIGIBILITY)}
-            style={[
-              styles.eligPill,
-              { backgroundColor: themeColors.primaryLight, borderColor: themeColors.primary },
-            ]}
-          >
-            <Ionicons name="checkmark-circle-outline" size={14} color={themeColors.primary} />
-            <Text style={[styles.eligText, { color: themeColors.primary }]}>Match</Text>
-          </Pressable>
+
+          <View style={styles.rightControls}>
+            <Pressable
+              onPress={cycleSort}
+              style={[
+                styles.controlPill,
+                {
+                  backgroundColor: colors.creamDeep,
+                  borderColor: colors.border,
+                  borderRadius: radius.full,
+                },
+              ]}
+            >
+              <Ionicons name="swap-vertical-outline" size={13} color={colors.textSecondary} />
+              <Text
+                style={{
+                  fontSize: typography.sizes.xs,
+                  fontWeight: typography.weights.semibold,
+                  color: colors.textSecondary,
+                }}
+              >
+                {activeSortLabel}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => navigation.navigate(ROUTES.ELIGIBILITY)}
+              style={[
+                styles.controlPill,
+                {
+                  backgroundColor: colors.primaryLight,
+                  borderColor: colors.primary,
+                  borderRadius: radius.full,
+                },
+              ]}
+            >
+              <Ionicons name="checkmark-circle-outline" size={13} color={colors.primary} />
+              <Text
+                style={{
+                  fontSize: typography.sizes.xs,
+                  fontWeight: typography.weights.bold,
+                  color: colors.primary,
+                }}
+              >
+                Match
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </View>
 
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={[
-          styles.listContent,
-          compareIds.length > 0 && styles.listWithTray,
-        ]}
+        renderItem={renderSchemeItem}
+        initialNumToRender={6}
+        windowSize={5}
+        removeClippedSubviews
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          {
+            paddingHorizontal: layout.screenPadding,
+            paddingTop: spacing.sm + 2,
+            paddingBottom: compareIds.length > 0 ? 96 : spacing.xl,
+            flexGrow: filtered.length === 0 ? 1 : undefined,
+          },
+        ]}
         ListHeaderComponent={
-          <View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: themeColors.secondaryLight,
-                borderColor: themeColors.border,
-                borderWidth: 1,
-                borderRadius: radius.md,
-                paddingHorizontal: spacing.sm + 2,
-                paddingVertical: spacing.xs + 2,
-                marginBottom: spacing.sm,
-              }}
+          <View style={{ marginBottom: spacing.sm }}>
+            <Card
+              variant="cream"
+              padding="sm"
+              style={{ marginBottom: spacing.sm, backgroundColor: colors.secondaryLight }}
             >
-              <Ionicons name="information-circle-outline" size={16} color={themeColors.secondary} />
-              <Text
-                style={{
-                  flex: 1,
-                  fontSize: typography.sizes.xs,
-                  color: themeColors.textSecondary,
-                }}
-              >
-                {SCHEMES_DATASET_META.dataLabel} · Reviewed{' '}
-                {formatDate(SCHEMES_DATASET_META.lastReviewed)} — verify on official portals.
+              <View style={styles.noticeRow}>
+                <Ionicons name="information-circle-outline" size={16} color={colors.secondary} />
+                <Text
+                  style={[
+                    typography.textVariants.caption,
+                    { color: colors.textSecondary, flex: 1 },
+                  ]}
+                >
+                  {SCHEMES_DATASET_META.dataLabel} · Reviewed{' '}
+                  {formatDate(SCHEMES_DATASET_META.lastReviewed)} — verify details on official portals.
+                </Text>
+              </View>
+            </Card>
+
+            <View style={styles.metaRow}>
+              <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
+                Showing {filtered.length} of {schemes.length}{' '}
+                {schemes.length === 1 ? 'scheme' : 'schemes'}
               </Text>
+              {hasActiveFilters ? (
+                <Pressable onPress={resetFilters} hitSlop={8}>
+                  <Text
+                    style={[
+                      typography.textVariants.caption,
+                      { color: colors.primary, fontWeight: typography.weights.bold },
+                    ]}
+                  >
+                    Reset filters
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
-            <Text style={[styles.countText, { color: themeColors.textSecondary }]}>
-              {filtered.length} {filtered.length === 1 ? 'scheme' : 'schemes'} found
-            </Text>
           </View>
         }
-        renderItem={({ item }) => (
-          <SchemeCard
-            scheme={item}
-            isSaved={isSaved(item.id)}
-            onToggleSave={() => toggleSaved(item.id)}
-            inCompare={compareIds.includes(item.id)}
-            onToggleCompare={() => handleToggleCompare(item.id)}
-            eligibilityStatus={statusById[item.id]}
-            onPress={() => navigation.navigate(ROUTES.SCHEME_DETAILS, { schemeId: item.id })}
-          />
-        )}
         ListEmptyComponent={
           <EmptyState
             icon="search-outline"
             title="No matching schemes"
-            message="Try clearing your search or switching category filters."
+            message="Try clearing your search or switching category and level filters."
             actionLabel="Reset filters"
-            onAction={() => {
-              setQuery('');
-              setCategory('all');
-              setLevel('all');
-            }}
+            onAction={resetFilters}
           />
         }
       />
@@ -167,43 +288,34 @@ export function SchemesScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   headerBlock: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
-  },
-  chips: {
-    marginTop: spacing.xs,
+    zIndex: 1,
   },
   subRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
   },
-  eligPill: {
+  rightControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  controlPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radius.full,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderWidth: 1,
   },
-  eligText: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.bold,
+  noticeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  listContent: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.xl,
-  },
-  listWithTray: {
-    paddingBottom: 92,
-  },
-  countText: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.medium,
-    marginBottom: spacing.sm,
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
 });
