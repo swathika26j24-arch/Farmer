@@ -10,10 +10,11 @@ import {
   SearchBar,
 } from '../components';
 import { ROUTES } from '../constants';
-import { SCHEME_CATEGORIES, SCHEME_LEVELS } from '../data';
+import { SCHEME_CATEGORIES, SCHEME_LEVELS, SCHEMES_DATASET_META } from '../data';
 import { useCompare, useEligibility, useSavedSchemes, useSchemes, useSettings } from '../hooks';
 import { filterSchemes } from '../services';
 import { radius, spacing, typography } from '../theme';
+import { formatDate } from '../utils';
 
 export function SchemesScreen({ navigation, route }) {
   const { themeColors } = useSettings();
@@ -96,9 +97,37 @@ export function SchemesScreen({ navigation, route }) {
         ]}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <Text style={[styles.countText, { color: themeColors.textSecondary }]}>
-            {filtered.length} {filtered.length === 1 ? 'scheme' : 'schemes'} found
-          </Text>
+          <View>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: themeColors.secondaryLight,
+                borderColor: themeColors.border,
+                borderWidth: 1,
+                borderRadius: radius.md,
+                paddingHorizontal: spacing.sm + 2,
+                paddingVertical: spacing.xs + 2,
+                marginBottom: spacing.sm,
+              }}
+            >
+              <Ionicons name="information-circle-outline" size={16} color={themeColors.secondary} />
+              <Text
+                style={{
+                  flex: 1,
+                  fontSize: typography.sizes.xs,
+                  color: themeColors.textSecondary,
+                }}
+              >
+                {SCHEMES_DATASET_META.dataLabel} · Reviewed{' '}
+                {formatDate(SCHEMES_DATASET_META.lastReviewed)} — verify on official portals.
+              </Text>
+            </View>
+            <Text style={[styles.countText, { color: themeColors.textSecondary }]}>
+              {filtered.length} {filtered.length === 1 ? 'scheme' : 'schemes'} found
+            </Text>
+          </View>
         }
         renderItem={({ item }) => (
           <SchemeCard

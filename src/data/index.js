@@ -1,4 +1,4 @@
-export { SCHEMES } from './schemes';
+export { SCHEMES, SCHEMES_DATASET_META } from './schemes';
 export { FAQS, GLOSSARY } from './faqs';
 export {
   CROP_OPTIONS,

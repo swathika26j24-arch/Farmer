@@ -3,6 +3,7 @@ import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import { EmptyState, PrimaryButton, ScreenContainer, StatusBadge } from '../components';
 import { ROUTES } from '../constants';
+import { SCHEMES_DATASET_META } from '../data';
 import { useCompare, useEligibility, useHistory, useSavedSchemes, useSchemes, useSettings } from '../hooks';
 import { getSchemeById } from '../services';
 import { radius, spacing, typography } from '../theme';
@@ -90,6 +91,9 @@ export function SchemeDetailsScreen({ navigation, route }) {
               tone="info"
             />
             <StatusBadge label={eligBadge.label} tone={eligBadge.tone} />
+            {scheme.isSampleData ? (
+              <StatusBadge label={scheme.dataLabel || 'SAMPLE DATA'} tone="warning" />
+            ) : null}
           </View>
 
           <Text style={[styles.title, { color: themeColors.text }]}>{scheme.title}</Text>
@@ -112,12 +116,20 @@ export function SchemeDetailsScreen({ navigation, route }) {
               </Text>
             </View>
             <View style={styles.metaItem}>
-              <Text style={[styles.metaLabel, { color: themeColors.textMuted }]}>Updated</Text>
+              <Text style={[styles.metaLabel, { color: themeColors.textMuted }]}>
+                Sample Review Date
+              </Text>
               <Text style={[styles.metaValue, { color: themeColors.text }]}>
-                {formatDate(scheme.lastUpdated)}
+                {formatDate(scheme.verificationDate || scheme.lastUpdated)}
               </Text>
             </View>
           </View>
+
+          {scheme.ministry ? (
+            <Text style={[styles.ministryText, { color: themeColors.textSecondary }]}>
+              Agency: {scheme.ministry}
+            </Text>
+          ) : null}
 
           <View style={styles.actionRow}>
             <PrimaryButton
@@ -163,6 +175,16 @@ export function SchemeDetailsScreen({ navigation, route }) {
           <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
             Eligibility Snapshot
           </Text>
+          {scheme.eligibilitySummary?.length > 0 ? (
+            <View style={{ marginBottom: spacing.xs }}>
+              {scheme.eligibilitySummary.map((line, i) => (
+                <View key={`es-${i}`} style={styles.bulletRow}>
+                  <Ionicons name="ellipse" size={6} color={themeColors.primary} style={{ marginTop: 7 }} />
+                  <Text style={[styles.bulletText, { color: themeColors.text }]}>{line}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {elig.reasons.map((r, i) => (
             <View key={i} style={styles.bulletRow}>
               <Ionicons
@@ -223,8 +245,7 @@ export function SchemeDetailsScreen({ navigation, route }) {
         />
 
         <Text style={[styles.disclaimer, { color: themeColors.textMuted }]}>
-          Information is provided for guidance only. Verify latest rules, amounts, and deadlines on
-          the official government portal before applying.
+          {SCHEMES_DATASET_META.notice}
         </Text>
       </ScrollView>
     </ScreenContainer>
@@ -274,6 +295,10 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     gap: spacing.md,
+    marginBottom: spacing.xs + 4,
+  },
+  ministryText: {
+    fontSize: typography.sizes.xs,
     marginBottom: spacing.md,
   },
   metaItem: {

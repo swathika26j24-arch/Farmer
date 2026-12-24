@@ -1,3 +1,28 @@
+/**
+ * ============================================================================
+ * SAMPLE DATA — FOR DEVELOPMENT, TESTING & GUIDANCE DEMONSTRATION ONLY
+ * ============================================================================
+ * Every record in this file is clearly labeled with `isSampleData: true`,
+ * `dataLabel: 'SAMPLE DATA'`, `verificationStatus: 'sample'`, and a
+ * `verificationDate` field.
+ *
+ * Benefit amounts, deadlines, eligibility thresholds, and documents change
+ * periodically by government notification. Always verify live rules on the
+ * official portal listed in `officialUrl` before submitting any application.
+ */
+
+export const SCHEMES_DATASET_META = {
+  datasetName: 'Kisora Farmer Schemes — Sample Offline Dataset',
+  version: '1.0.0-sample',
+  isSampleData: true,
+  dataLabel: 'SAMPLE DATA',
+  verificationStatus: 'sample_unverified',
+  lastReviewed: '2026-12-24',
+  totalSchemes: 10,
+  notice:
+    'SAMPLE DATA: Structured example records for offline guidance and app testing. Always verify current benefits, eligibility rules, and deadlines on official government portals.',
+};
+
 export const SCHEMES = [
   {
     id: 'pm-kisan',
@@ -5,14 +30,20 @@ export const SCHEMES = [
     shortTitle: 'PM-KISAN',
     category: 'subsidy',
     level: 'central',
+    ministry: 'Ministry of Agriculture & Farmers Welfare',
     states: ['All India'],
     amountHighlight: '₹6,000 / year',
     summary:
       'Direct income support of ₹6,000 per year paid in three equal installments of ₹2,000 directly into eligible farmer bank accounts.',
     benefits: [
       '₹2,000 credited every four months via Direct Benefit Transfer (DBT).',
-      'No middlemen; funds transfer straight to Aadhaar-seeded bank accounts.',
-      'Helps cover seasonal seed, fertilizer, and small farm expenses.',
+      'Direct transfer to Aadhaar-seeded bank accounts without intermediaries.',
+      'Supports seasonal seed, fertilizer, and small farm expenses.',
+    ],
+    eligibilitySummary: [
+      'Landholding farmer families with cultivable land records.',
+      'Aadhaar e-KYC and DBT-enabled bank account required.',
+      'Higher-income tax payers and certain institutional holders are excluded.',
     ],
     deadline: 'Ongoing (rolling registration)',
     officialUrl: 'https://pmkisan.gov.in',
@@ -24,8 +55,8 @@ export const SCHEMES = [
     ],
     applicationSteps: [
       { step: 1, title: 'Visit PM-KISAN portal or CSC', description: 'Open pmkisan.gov.in and select "New Farmer Registration" or visit the nearest Common Service Centre.', channel: 'Online / CSC' },
-      { step: 2, title: 'Complete Aadhaar e-KYC', description: 'Verify your identity using OTP or biometric authentication at a CSC center.', channel: 'Online / CSC' },
-      { step: 3, title: 'Enter land & bank details', description: 'Upload or enter survey/khata numbers and confirm your DBT-linked bank account.', channel: 'Portal' },
+      { step: 2, title: 'Complete Aadhaar e-KYC', description: 'Verify identity using OTP or biometric authentication at a CSC center.', channel: 'Online / CSC' },
+      { step: 3, title: 'Enter land & bank details', description: 'Provide survey/khata numbers and confirm your DBT-linked bank account.', channel: 'Portal' },
       { step: 4, title: 'Track approval status', description: 'After state verification, check "Beneficiary Status" to confirm installment credit.', channel: 'Portal' },
     ],
     eligibilityRules: {
@@ -35,7 +66,11 @@ export const SCHEMES = [
       incomeMax: 1000000,
     },
     tags: ['income support', 'dbt', 'direct benefit', 'central'],
-    lastUpdated: '2026-10-01',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
   {
     id: 'pmfby',
@@ -43,21 +78,27 @@ export const SCHEMES = [
     shortTitle: 'PMFBY',
     category: 'insurance',
     level: 'central',
+    ministry: 'Ministry of Agriculture & Farmers Welfare',
     states: ['All India'],
     amountHighlight: '1.5%–2% premium',
     summary:
-      'Comprehensive crop insurance protecting farmers against yield loss from drought, floods, pests, hailstorms, and post-harvest risks.',
+      'Crop insurance protecting farmers against yield loss caused by drought, floods, pests, hailstorms, and post-harvest risks.',
     benefits: [
-      'Low farmer premium: 2% for Kharif, 1.5% for Rabi, and 5% for commercial/horticultural crops.',
-      'Government subsidizes the remaining actuarial insurance premium.',
-      'Covers prevented sowing, standing crop loss, localized calamities, and post-harvest losses.',
+      'Low farmer premium share: 2% Kharif, 1.5% Rabi, 5% commercial/horticultural crops.',
+      'Remaining actuarial premium is subsidized by Central & State governments.',
+      'Covers prevented sowing, standing crop loss, localized calamities, and post-harvest loss.',
+    ],
+    eligibilitySummary: [
+      'All farmers including sharecroppers and tenant farmers growing notified crops.',
+      'Voluntary enrollment for both loanee and non-loanee farmers.',
+      'Crop and district must be notified for the active season.',
     ],
     deadline: 'Seasonal cut-off (check Kharif/Rabi notice)',
     officialUrl: 'https://pmfby.gov.in',
     requiredDocuments: [
       { id: 'aadhaar', label: 'Aadhaar Card', required: true, notes: 'Identity verification.' },
-      { id: 'land-doc', label: 'Land Record / Lease Agreement', required: true, notes: 'Sharecroppers and tenant farmers may submit valid tenancy proofs.' },
-      { id: 'sowing-cert', label: 'Sowing Certificate', required: true, notes: 'Issued by local village/agriculture officer.' },
+      { id: 'land-doc', label: 'Land Record / Lease Agreement', required: true, notes: 'Sharecroppers/tenants may submit valid tenancy proof.' },
+      { id: 'sowing-cert', label: 'Sowing Certificate', required: true, notes: 'Issued by local village or agriculture officer.' },
       { id: 'bank-doc', label: 'Bank Passbook', required: true, notes: 'Claims are settled directly into this account.' },
     ],
     applicationSteps: [
@@ -71,7 +112,11 @@ export const SCHEMES = [
       categories: ['marginal', 'small', 'semi_medium', 'medium', 'large'],
     },
     tags: ['crop insurance', 'weather', 'drought', 'flood'],
-    lastUpdated: '2026-09-15',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
   {
     id: 'kcc',
@@ -79,14 +124,20 @@ export const SCHEMES = [
     shortTitle: 'KCC',
     category: 'credit',
     level: 'central',
+    ministry: 'Ministry of Finance & Dept. of Agriculture',
     states: ['All India'],
     amountHighlight: 'Up to ₹3L at 4%*',
     summary:
       'Flexible short-term farm credit covering crop cultivation, animal husbandry, fisheries, and working capital at subsidized interest rates.',
     benefits: [
-      'Effective interest rate can be as low as 4% per annum with timely repayment incentive.',
+      'Effective interest rate can reach 4% p.a. with timely repayment subvention.',
       'Revolving cash-credit facility valid up to 5 years with flexible withdrawals.',
-      'Collateral-free loans up to the RBI-prescribed limit (verify current threshold with bank).',
+      'Collateral-free limit applies per active RBI/bank notification.',
+    ],
+    eligibilitySummary: [
+      'Owner cultivators, tenant farmers, oral lessees, and sharecroppers.',
+      'Self-help groups (SHGs) or joint liability groups of farmers.',
+      'Also extendable to dairy, poultry, and fisheries farmers.',
     ],
     deadline: 'Ongoing',
     officialUrl: 'https://www.myscheme.gov.in',
@@ -97,17 +148,21 @@ export const SCHEMES = [
       { id: 'crop-plan', label: 'Cropping Pattern Details', required: false, notes: 'Helps branch calculate credit limit.' },
     ],
     applicationSteps: [
-      { step: 1, title: 'Choose nearest cooperative or commercial bank', description: 'Collect the simplified one-page KCC application form or apply via JanSamarth/bank portal.', channel: 'Bank / Online' },
+      { step: 1, title: 'Visit cooperative or commercial bank', description: 'Collect the simplified KCC application form or apply via JanSamarth / bank portal.', channel: 'Bank / Online' },
       { step: 2, title: 'Submit KYC and land documents', description: 'Attach landholding records and declared crop details.', channel: 'Bank' },
       { step: 3, title: 'Bank assessment & limit sanction', description: 'Branch computes credit limit based on district scale of finance.', channel: 'Bank' },
-      { step: 4, title: 'Receive KCC RuPay card', description: 'Withdraw crop input funds as needed and repay after harvest for interest subvention.', channel: 'Bank' },
+      { step: 4, title: 'Receive KCC RuPay card', description: 'Withdraw input funds as needed and repay on time for interest subvention.', channel: 'Bank' },
     ],
     eligibilityRules: {
       states: ['All India'],
       categories: ['marginal', 'small', 'semi_medium', 'medium', 'large'],
     },
     tags: ['loan', 'credit', 'interest subsidy', 'working capital'],
-    lastUpdated: '2026-10-05',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
   {
     id: 'pm-kusum',
@@ -115,14 +170,20 @@ export const SCHEMES = [
     shortTitle: 'PM-KUSUM',
     category: 'equipment',
     level: 'central',
+    ministry: 'Ministry of New and Renewable Energy (MNRE)',
     states: ['All India'],
     amountHighlight: 'Up to 60% subsidy',
     summary:
-      'Subsidizes standalone solar agriculture water pumps and solarization of grid-connected irrigation pumps to cut diesel and power costs.',
+      'Subsidizes standalone solar agriculture water pumps and solarization of grid-connected irrigation pumps to lower diesel and electricity costs.',
     benefits: [
-      'Central + state subsidy significantly lowers upfront solar pump cost.',
-      'Eliminates recurring diesel expenses for remote borewell irrigation.',
-      'Excess solar power can be sold to local discoms under eligible components.',
+      'Combined Central + State subsidy lowers upfront solar pump cost.',
+      'Reduces recurring diesel spending for remote borewell irrigation.',
+      'Eligible grid-connected components allow selling surplus power to discoms.',
+    ],
+    eligibilitySummary: [
+      'Individual farmers, FPOs, cooperatives, and water user associations.',
+      'Must have cultivable land and a valid irrigation water source.',
+      'Component availability varies by state tender window.',
     ],
     deadline: 'State tender windows (periodic)',
     officialUrl: 'https://pmkusum.mnre.gov.in',
@@ -133,10 +194,10 @@ export const SCHEMES = [
       { id: 'bank-doc', label: 'Bank Account Details', required: true, notes: 'Required for subsidy and payment processing.' },
     ],
     applicationSteps: [
-      { step: 1, title: 'Monitor your state nodal agency portal', description: 'Only apply through official state renewable energy portals listed on pmkusum.mnre.gov.in.', channel: 'Online' },
-      { step: 2, title: 'Select pump capacity (HP)', description: 'Pick HP capacity suited to your borewell depth and acreage.', channel: 'Portal' },
-      { step: 3, title: 'Deposit beneficiary share', description: 'Pay the farmer share once your application is shortlisted.', channel: 'Bank / Online' },
-      { step: 4, title: 'Vendor installation & inspection', description: 'Empaneled vendor installs the solar array and records completion verification.', channel: 'On-site' },
+      { step: 1, title: 'Monitor state nodal agency portal', description: 'Apply only via official state renewable energy portals listed on pmkusum.mnre.gov.in.', channel: 'Online' },
+      { step: 2, title: 'Select pump capacity (HP)', description: 'Pick HP capacity suited to borewell depth and farm acreage.', channel: 'Portal' },
+      { step: 3, title: 'Deposit beneficiary share', description: 'Pay farmer share after application shortlisting.', channel: 'Bank / Online' },
+      { step: 4, title: 'Vendor installation & inspection', description: 'Empaneled vendor installs the solar pump and completes verification.', channel: 'On-site' },
     ],
     eligibilityRules: {
       states: ['All India'],
@@ -144,7 +205,11 @@ export const SCHEMES = [
       irrigationTypes: ['borewell', 'rainfed', 'canal'],
     },
     tags: ['solar', 'pump', 'energy', 'equipment'],
-    lastUpdated: '2026-08-22',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
   {
     id: 'pmksy-micro',
@@ -152,14 +217,20 @@ export const SCHEMES = [
     shortTitle: 'PMKSY Micro-Irrigation',
     category: 'irrigation',
     level: 'central',
+    ministry: 'Ministry of Agriculture & Farmers Welfare',
     states: ['All India'],
     amountHighlight: '45%–55% subsidy',
     summary:
-      'Financial assistance for installing drip and sprinkler irrigation systems to conserve water, reduce fertilizer waste, and boost yields.',
+      'Financial assistance for installing drip and sprinkler irrigation systems to conserve water, reduce fertilizer waste, and increase crop yield.',
     benefits: [
-      'Up to 55% subsidy for small & marginal farmers; up to 45% for others (plus optional state top-ups).',
-      'Saves substantial water compared to flood irrigation.',
-      'Ideal for horticulture, vegetables, sugarcane, cotton, and orchards.',
+      'Up to 55% subsidy for small & marginal farmers; up to 45% for others (plus state top-ups).',
+      'Significantly cuts water usage compared to flood irrigation.',
+      'Suited for horticulture, vegetables, sugarcane, cotton, and orchards.',
+    ],
+    eligibilitySummary: [
+      'Farmers owning or leasing agricultural land with water availability.',
+      'Higher subsidy tier for small/marginal farmers.',
+      'Work order must be approved before installing equipment.',
     ],
     deadline: 'Rolling (subject to district budget)',
     officialUrl: 'https://pmksy.gov.in',
@@ -171,16 +242,20 @@ export const SCHEMES = [
     ],
     applicationSteps: [
       { step: 1, title: 'Register on state horticulture/PMKSY portal', description: 'Submit plot details and selected crop type.', channel: 'Online' },
-      { step: 2, title: 'Choose empaneled micro-irrigation supplier', description: 'Obtain a system design and cost estimate matching your farm area.', channel: 'Field / Vendor' },
+      { step: 2, title: 'Choose empaneled micro-irrigation supplier', description: 'Obtain a system design and cost estimate matching farm area.', channel: 'Field / Vendor' },
       { step: 3, title: 'Department work order approval', description: 'Wait for administrative sanction before starting installation.', channel: 'Office / Portal' },
-      { step: 4, title: 'Installation & subsidy release', description: 'After physical verification and geo-tagged photos, subsidy is credited via DBT.', channel: 'On-site' },
+      { step: 4, title: 'Installation & subsidy release', description: 'After physical verification and geo-tagged photos, subsidy releases via DBT.', channel: 'On-site' },
     ],
     eligibilityRules: {
       states: ['All India'],
       crops: ['Vegetables', 'Fruits / Horticulture', 'Sugarcane', 'Cotton', 'Spices'],
     },
     tags: ['drip', 'sprinkler', 'water saving', 'horticulture'],
-    lastUpdated: '2026-09-28',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
   {
     id: 'soil-health-card',
@@ -188,14 +263,19 @@ export const SCHEMES = [
     shortTitle: 'Soil Health Card',
     category: 'training',
     level: 'central',
+    ministry: 'Ministry of Agriculture & Farmers Welfare',
     states: ['All India'],
     amountHighlight: 'Free soil testing',
     summary:
-      'Provides farmers a detailed report of soil nutrient status every two years with crop-wise fertilizer recommendations to improve soil health.',
+      'Provides farmers a soil nutrient status report every two years with crop-wise fertilizer recommendations to protect soil health and cut input costs.',
     benefits: [
       'Tests 12 soil parameters including NPK, pH, EC, organic carbon, and micronutrients.',
-      'Reduces unnecessary fertilizer spend and prevents soil degradation.',
-      'Actionable nutrient guidance tailored to your plot and crop rotation.',
+      'Reduces excessive fertilizer expenditure and improves long-term fertility.',
+      'Tailored nutrient dosage recommendations per plot and crop rotation.',
+    ],
+    eligibilitySummary: [
+      'Open to all farmers across India with cultivable plots.',
+      'Soil samples are collected once per cycle through KVK or local agri staff.',
     ],
     deadline: 'Ongoing',
     officialUrl: 'https://soilhealth.dac.gov.in',
@@ -213,7 +293,11 @@ export const SCHEMES = [
       states: ['All India'],
     },
     tags: ['soil', 'testing', 'fertilizer', 'advisory'],
-    lastUpdated: '2026-07-18',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
   {
     id: 'smam-machinery',
@@ -221,14 +305,20 @@ export const SCHEMES = [
     shortTitle: 'SMAM Machinery',
     category: 'equipment',
     level: 'central',
+    ministry: 'Ministry of Agriculture & Farmers Welfare',
     states: ['All India'],
     amountHighlight: '40%–50% subsidy',
     summary:
       'Supports individual farmers and custom hiring centers in purchasing tractors, power tillers, sprayers, harvesters, and modern farm implements.',
     benefits: [
-      'Higher subsidy percentage for small/marginal, SC/ST, and women farmers.',
-      'Encourages Custom Hiring Centres (CHCs) for affordable rental access.',
-      'Reduces labor bottlenecks during sowing and harvesting peaks.',
+      'Higher subsidy share for small/marginal, SC/ST, and women farmers.',
+      'Promotes Custom Hiring Centres (CHCs) for affordable equipment rental.',
+      'Helps overcome labor shortages during peak sowing and harvest windows.',
+    ],
+    eligibilitySummary: [
+      'Individual farmers, SHGs, FPOs, and rural entrepreneurs.',
+      'Land record matching machine capacity requirement.',
+      'Subsidy quota allocated per district annually.',
     ],
     deadline: 'Annual district quota',
     officialUrl: 'https://agrimachinery.nic.in',
@@ -249,7 +339,11 @@ export const SCHEMES = [
       categories: ['marginal', 'small', 'semi_medium', 'medium'],
     },
     tags: ['tractor', 'machinery', 'sprayer', 'equipment'],
-    lastUpdated: '2026-08-30',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
   {
     id: 'tn-kalaignar-agri',
@@ -257,14 +351,19 @@ export const SCHEMES = [
     shortTitle: 'TN Agri Support',
     category: 'subsidy',
     level: 'state',
+    ministry: 'Department of Agriculture, Government of Tamil Nadu',
     states: ['Tamil Nadu'],
     amountHighlight: 'Inputs & kit subsidy',
     summary:
-      'State-level village agriculture development support providing subsidized saplings, farm kits, micro-irrigation top-ups, and land improvement assistance in Tamil Nadu.',
+      'Sample state-level integrated village agriculture support providing subsidized saplings, farm kits, micro-irrigation top-ups, and land improvement assistance in Tamil Nadu.',
     benefits: [
       'Bundled horticulture kits, coconut seedlings, and soil improvement support.',
       'Additional state top-up on select central drip/sprinkler schemes.',
-      'Coordinated directly through village panchayat and Uzhavan app services.',
+      'Coordinated via village panchayat and Uzhavan mobile app services.',
+    ],
+    eligibilitySummary: [
+      'Farmers cultivating agricultural land in Tamil Nadu.',
+      'Priority often given to marginal, small, and panchayat-selected clusters.',
     ],
     deadline: 'Annual panchayat selection',
     officialUrl: 'https://www.tnagrisnet.tn.gov.in',
@@ -283,6 +382,98 @@ export const SCHEMES = [
       categories: ['marginal', 'small', 'semi_medium'],
     },
     tags: ['tamil nadu', 'state scheme', 'saplings', 'subsidy'],
-    lastUpdated: '2026-09-10',
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
+  },
+  {
+    id: 'e-nam',
+    title: 'e-NAM (National Agriculture Market)',
+    shortTitle: 'e-NAM',
+    category: 'training',
+    level: 'central',
+    ministry: 'Ministry of Agriculture & Farmers Welfare',
+    states: ['All India'],
+    amountHighlight: 'Direct online mandi',
+    summary:
+      'Pan-India electronic trading portal connecting APMC mandis so farmers can discover transparent prices and receive direct online payments for produce.',
+    benefits: [
+      'Real-time price discovery across linked wholesale mandis.',
+      'Quality assaying and competitive online bidding reduce middleman discounts.',
+      'Direct bank settlement for sold agricultural commodities.',
+    ],
+    eligibilitySummary: [
+      'Individual farmers, FPOs, and licensed traders operating at e-NAM-integrated mandis.',
+      'Active bank account and valid mobile number needed for digital settlement.',
+    ],
+    deadline: 'Ongoing',
+    officialUrl: 'https://www.enam.gov.in',
+    requiredDocuments: [
+      { id: 'aadhaar', label: 'Aadhaar Card / Govt ID', required: true, notes: 'Identity verification at mandi.' },
+      { id: 'bank-doc', label: 'Bank Passbook / Cancelled Cheque', required: true, notes: 'Direct online payment credit.' },
+      { id: 'mobile', label: 'Active Mobile Number', required: true, notes: 'SMS alerts for bids and settlement.' },
+    ],
+    applicationSteps: [
+      { step: 1, title: 'Register online or at e-NAM mandi gate', description: 'Submit KYC and bank details on enam.gov.in or at your local APMC helpdesk.', channel: 'Online / Mandi' },
+      { step: 2, title: 'Quality assaying of produce lot', description: 'Bring harvested produce to the integrated mandi for lot entry and grading.', channel: 'Mandi' },
+      { step: 3, title: 'Accept winning e-bid', description: 'Compare live bids on the e-NAM app/portal and approve sale price.', channel: 'App / Portal' },
+      { step: 4, title: 'Receive direct payment', description: 'Sale proceeds settle directly into your registered bank account.', channel: 'Bank' },
+    ],
+    eligibilityRules: {
+      states: ['All India'],
+    },
+    tags: ['mandi', 'market', 'selling', 'price discovery'],
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
+  },
+  {
+    id: 'aif-infra',
+    title: 'Agriculture Infrastructure Fund (AIF)',
+    shortTitle: 'Agri Infra Fund',
+    category: 'credit',
+    level: 'central',
+    ministry: 'Ministry of Agriculture & Farmers Welfare',
+    states: ['All India'],
+    amountHighlight: '3% interest subvention',
+    summary:
+      'Medium- to long-term debt financing facility supporting post-harvest storage, cold chains, grading units, warehouses, and farm processing infrastructure.',
+    benefits: [
+      'Interest subvention of 3% p.a. up to eligible loan limit (verify current cap).',
+      'Credit guarantee coverage available for qualifying projects.',
+      'Helps reduce post-harvest spoilage and improve farm-gate value.',
+    ],
+    eligibilitySummary: [
+      'FPOs, PACS, agri-entrepreneurs, startups, and eligible individual farmers.',
+      'Must submit a viable post-harvest or community farming asset project report.',
+    ],
+    deadline: 'Ongoing (subject to scheme validity)',
+    officialUrl: 'https://agriinfra.dac.gov.in',
+    requiredDocuments: [
+      { id: 'kyc', label: 'Aadhaar & PAN Card', required: true, notes: 'Applicant/entity KYC.' },
+      { id: 'dpr', label: 'Detailed Project Report (DPR)', required: true, notes: 'Outlines asset cost, revenue, and loan repayment plan.' },
+      { id: 'land-lease', label: 'Land Ownership / Lease Proof', required: true, notes: 'Site for storage or processing unit.' },
+      { id: 'bank-doc', label: 'Bank Statements & KYC', required: true, notes: 'Required by lending institution.' },
+    ],
+    applicationSteps: [
+      { step: 1, title: 'Prepare Detailed Project Report', description: 'Estimate infrastructure cost, capacity, and financing requirement.', channel: 'Planning' },
+      { step: 2, title: 'Apply on agriinfra.dac.gov.in', description: 'Register as a beneficiary and upload project documents.', channel: 'Online' },
+      { step: 3, title: 'PMU verification & bank appraisal', description: 'Application routes to your selected bank for credit evaluation.', channel: 'Bank / Portal' },
+      { step: 4, title: 'Loan sanction & subvention claim', description: 'Receive loan disbursement with applicable interest subvention.', channel: 'Bank' },
+    ],
+    eligibilityRules: {
+      states: ['All India'],
+      categories: ['small', 'semi_medium', 'medium', 'large'],
+    },
+    tags: ['storage', 'cold chain', 'warehouse', 'infrastructure', 'credit'],
+    isSampleData: true,
+    dataLabel: 'SAMPLE DATA',
+    verificationStatus: 'sample',
+    verificationDate: '2026-12-24',
+    lastUpdated: '2026-12-24',
   },
 ];
