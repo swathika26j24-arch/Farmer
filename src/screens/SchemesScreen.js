@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -25,6 +25,15 @@ export function SchemesScreen({ navigation, route }) {
   const [query, setQuery] = useState(route.params?.initialQuery || '');
   const [category, setCategory] = useState(route.params?.initialCategory || 'all');
   const [level, setLevel] = useState('all');
+
+  useEffect(() => {
+    if (route.params?.initialQuery !== undefined) {
+      setQuery(route.params.initialQuery);
+    }
+    if (route.params?.initialCategory !== undefined) {
+      setCategory(route.params.initialCategory);
+    }
+  }, [route.params?.initialQuery, route.params?.initialCategory]);
 
   const statusById = useMemo(
     () => Object.fromEntries(evaluations.map((item) => [item.scheme.id, item.result.status])),
