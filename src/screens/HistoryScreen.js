@@ -1,161 +1,384 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { EmptyState, FilterChips, PrimaryButton, ScreenContainer } from '../components';
+import { Button, Card, EmptyState, FilterChips, ScreenContainer, StatusBadge } from '../components';
 import { ROUTES } from '../constants';
-import { useHistory, useSettings } from '../hooks';
-import { radius, spacing, typography } from '../theme';
-import { formatRelativeTime } from '../utils';
+import { useHistory, useTheme } from '../hooks';
+import { formatDate, formatRelativeTime } from '../utils';
 
 const HISTORY_FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'view', label: 'Viewed' },
   { id: 'eligibility', label: 'Eligibility' },
   { id: 'compare', label: 'Compare' },
-  { id: 'guide', label: 'Guides' },
+  { id: 'guide', label: 'Guide Progress' },
 ];
 
 const TYPE_META = {
-  view: { icon: 'eye-outline', label: 'Viewed' },
-  eligibility: { icon: 'checkmark-done-outline', label: 'Eligibility' },
-  compare: { icon: 'git-compare-outline', label: 'Compare' },
-  guide: { icon: 'list-outline', label: 'Guide' },
+  view: { icon: 'eye-outline', label: 'Viewed', tone: 'info' },
+  eligibility: { icon: 'shield-checkmark-outline', label: 'Eligibility Check', tone: 'success' },
+  compare: { icon: 'git-compare-outline', label: 'Comparison', tone: 'warning' },
+  guide: { icon: 'list-circle-outline', label: 'Guide Progress', tone: 'primary' },
 };
 
 export function HistoryScreen({ navigation }) {
-  const { themeColors } = useSettings();
-  const { entries, clearHistory } = useHistory();
+  const { colors, layout, radius, spacing, typography } = useTheme();
+  const {
+    entries,
+    removeHistoryEntry,
+    restoreHistoryEntry,
+    clearHistoryByType,
+    clearHistory,
+  } = useHistory();
+
   const [filter, setFilter] = useState('all');
+  const [lastDeleted, setLastDeleted] = useState(null);
+
+  const counts = useMemo(() => {
+    const map = { view: 0, eligibility: 0, compare: 0, guide: 0 };
+    for (const e of entries) {
+      if (map[e.type] !== undefined) map[e.type] += 1;
+    }
+    return map;
+  }, [entries]);
+
+  const filterOptions = useMemo(
+    () =>
+      HISTORY_FILTERS.map((f) => ({
+        ...f,
+        count: f.id === 'all' ? entries.length : counts[f.id] || 0,
+      })),
+    [entries.length, counts]
+  );
 
   const filtered = useMemo(
     () => (filter === 'all' ? entries : entries.filter((e) => e.type === filter)),
     [entries, filter]
   );
 
-  const handleOpenEntry = (entry) => {
-    if (entry.type === 'compare' && entry.schemeIds?.length >= 2) {
-      navigation.navigate(ROUTES.COMPARE, { schemeIds: entry.schemeIds });
+  const handleOpenEntry = useCallback(
+    (entry) => {
+      if (entry.type === 'compare' && entry.schemeIds?.length >= 2) {
+        navigation.navigate(ROUTES.COMPARE, { schemeIds: entry.schemeIds });
+        return;
+      }
+      if (entry.type === 'guide' && entry.schemeIds?.[0]) {
+        navigation.navigate(ROUTES.APPLICATION_GUIDE, { schemeId: entry.schemeIds[0] });
+        return;
+      }
+      if (entry.type === 'eligibility') {
+        navigation.navigate(ROUTES.ELIGIBILITY, { schemeId: entry.schemeIds?.[0] });
+        return;
+      }
+      if (entry.schemeIds?.[0]) {
+        navigation.navigate(ROUTES.SCHEME_DETAILS, { schemeId: entry.schemeIds[0] });
+      }
+    },
+    [navigation]
+  );
+
+  const handleDeleteEntry = useCallback(
+    (entry) => {
+      removeHistoryEntry(entry.id);
+      setLastDeleted(entry);
+    },
+    [removeHistoryEntry]
+  );
+
+  const handleUndoDelete = useCallback(() => {
+    if (!lastDeleted) return;
+    restoreHistoryEntry(lastDeleted);
+    setLastDeleted(null);
+  }, [lastDeleted, restoreHistoryEntry]);
+
+  const confirmClearFiltered = useCallback(() => {
+    if (filter === 'all') {
+      Alert.alert(
+        'Clear all decision history?',
+        'All viewed schemes, eligibility checks, comparisons, and guide logs will be deleted from this device.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Clear All',
+            style: 'destructive',
+            onPress: () => {
+              clearHistory();
+              setLastDeleted(null);
+            },
+          },
+        ]
+      );
       return;
     }
-    if (entry.type === 'guide' && entry.schemeIds?.[0]) {
-      navigation.navigate(ROUTES.APPLICATION_GUIDE, { schemeId: entry.schemeIds[0] });
-      return;
-    }
-    if (entry.type === 'eligibility') {
-      navigation.navigate(ROUTES.ELIGIBILITY, { schemeId: entry.schemeIds?.[0] });
-      return;
-    }
-    if (entry.schemeIds?.[0]) {
-      navigation.navigate(ROUTES.SCHEME_DETAILS, { schemeId: entry.schemeIds[0] });
-    }
+
+    const label = TYPE_META[filter]?.label || filter;
+    Alert.alert(
+      `Clear ${label} history?`,
+      `This deletes all saved ${label.toLowerCase()} records from this device.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: () => {
+            clearHistoryByType(filter);
+            setLastDeleted(null);
+          },
+        },
+      ]
+    );
+  }, [filter, clearHistory, clearHistoryByType]);
+
+  const toneBg = (tone) => {
+    if (tone === 'success') return colors.successLight;
+    if (tone === 'warning') return colors.warningLight;
+    if (tone === 'info') return colors.infoLight;
+    return colors.primaryLight;
   };
 
-  const confirmClear = () => {
-    Alert.alert('Clear history?', 'All activity records on this device will be removed.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear', style: 'destructive', onPress: clearHistory },
-    ]);
+  const toneFg = (tone) => {
+    if (tone === 'success') return colors.success;
+    if (tone === 'warning') return colors.warning;
+    if (tone === 'info') return colors.info;
+    return colors.primary;
   };
 
   return (
     <ScreenContainer padded={false}>
-      <View style={styles.filterWrap}>
-        <FilterChips options={HISTORY_FILTERS} selectedId={filter} onSelect={setFilter} />
+      <View
+        style={{
+          paddingHorizontal: layout.screenPadding,
+          paddingTop: spacing.sm,
+          paddingBottom: spacing.xs,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.border,
+        }}
+      >
+        <FilterChips options={filterOptions} selectedId={filter} onSelect={setFilter} />
       </View>
 
       <FlatList
         data={filtered}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={[styles.list, filtered.length === 0 && styles.emptyWrap]}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          padding: layout.screenPadding,
+          paddingBottom: lastDeleted ? 96 : spacing.xxl,
+          flexGrow: filtered.length === 0 ? 1 : undefined,
+          justifyContent: filtered.length === 0 ? 'center' : undefined,
+        }}
+        ListHeaderComponent={
+          entries.length > 0 ? (
+            <Card variant="cream" padding="sm" style={{ marginBottom: spacing.md }}>
+              <View style={styles.summaryRow}>
+                <View style={styles.summaryCol}>
+                  <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                    {counts.view}
+                  </Text>
+                  <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
+                    Viewed
+                  </Text>
+                </View>
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <View style={styles.summaryCol}>
+                  <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                    {counts.eligibility}
+                  </Text>
+                  <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
+                    Checks
+                  </Text>
+                </View>
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <View style={styles.summaryCol}>
+                  <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                    {counts.compare}
+                  </Text>
+                  <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
+                    Compares
+                  </Text>
+                </View>
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <View style={styles.summaryCol}>
+                  <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                    {counts.guide}
+                  </Text>
+                  <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
+                    Guides
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          ) : null
+        }
         renderItem={({ item }) => {
           const meta = TYPE_META[item.type] || TYPE_META.view;
           return (
-            <Pressable
+            <Card
+              variant="elevated"
+              padding="sm"
               onPress={() => handleOpenEntry(item)}
-              style={[
-                styles.row,
-                { backgroundColor: themeColors.surface, borderColor: themeColors.border },
-              ]}
+              style={{ marginBottom: spacing.sm }}
             >
-              <View style={[styles.iconBox, { backgroundColor: themeColors.primaryLight }]}>
-                <Ionicons name={meta.icon} size={18} color={themeColors.primary} />
+              <View style={styles.row}>
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: toneBg(meta.tone), borderRadius: radius.md },
+                  ]}
+                >
+                  <Ionicons name={meta.icon} size={18} color={toneFg(meta.tone)} />
+                </View>
+
+                <View style={styles.body}>
+                  <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                    {item.summary || meta.label}
+                  </Text>
+                  {item.details ? (
+                    <Text
+                      style={[
+                        typography.textVariants.caption,
+                        { color: colors.textSecondary, marginTop: 2 },
+                      ]}
+                    >
+                      {item.details}
+                    </Text>
+                  ) : null}
+                  <View style={styles.metaLine}>
+                    <StatusBadge label={meta.label} tone={meta.tone} />
+                    <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
+                      {formatRelativeTime(item.timestamp)} · {formatDate(item.timestamp)}
+                    </Text>
+                  </View>
+                </View>
+
+                <Pressable
+                  onPress={() => handleDeleteEntry(item)}
+                  hitSlop={10}
+                  accessibilityLabel="Delete history entry"
+                  style={[
+                    styles.deleteBtn,
+                    { backgroundColor: colors.creamSoft, borderRadius: radius.full },
+                  ]}
+                >
+                  <Ionicons name="trash-outline" size={16} color={colors.error} />
+                </Pressable>
               </View>
-              <View style={styles.body}>
-                <Text style={[styles.title, { color: themeColors.text }]}>
-                  {item.summary || meta.label}
-                </Text>
-                <Text style={[styles.meta, { color: themeColors.textMuted }]}>
-                  {meta.label} · {formatRelativeTime(item.timestamp)}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color={themeColors.textMuted} />
-            </Pressable>
+            </Card>
           );
         }}
         ListEmptyComponent={
           <EmptyState
             icon="time-outline"
-            title="No activity yet"
-            message="Schemes you view, compare, or check for eligibility will appear here."
+            title={filter === 'all' ? 'No decision history yet' : 'No matching records'}
+            message="Viewed schemes, eligibility checks, comparisons, and saved guide progress appear here automatically."
+            actionLabel={filter !== 'all' ? 'Show All History' : 'Browse Schemes'}
+            onAction={() =>
+              filter !== 'all'
+                ? setFilter('all')
+                : navigation.navigate(ROUTES.MAIN_TABS, { screen: ROUTES.SCHEMES })
+            }
           />
         }
         ListFooterComponent={
-          entries.length > 0 ? (
-            <PrimaryButton
-              title="Clear History"
+          filtered.length > 0 ? (
+            <Button
+              title={
+                filter === 'all'
+                  ? 'Clear All History'
+                  : `Clear ${TYPE_META[filter]?.label || 'Filtered'} History`
+              }
               variant="outline"
               icon="trash-outline"
-              onPress={confirmClear}
-              style={styles.clearBtn}
+              onPress={confirmClearFiltered}
+              fullWidth
+              style={{ marginTop: spacing.sm }}
             />
           ) : null
         }
       />
+
+      {lastDeleted ? (
+        <View
+          style={[
+            styles.undoBar,
+            {
+              backgroundColor: colors.primaryDark,
+              borderRadius: radius.md,
+              bottom: spacing.md,
+              left: layout.screenPadding,
+              right: layout.screenPadding,
+            },
+          ]}
+        >
+          <Ionicons name="trash-outline" size={18} color={colors.cream} />
+          <Text
+            style={[typography.textVariants.caption, { color: colors.white, flex: 1 }]}
+            numberOfLines={1}
+          >
+            Deleted history record
+          </Text>
+          <Button title="Undo" variant="cream" size="sm" onPress={handleUndoDelete} />
+          <Pressable onPress={() => setLastDeleted(null)} hitSlop={8}>
+            <Ionicons name="close" size={18} color="rgba(250,246,236,0.8)" />
+          </Pressable>
+        </View>
+      ) : null}
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  filterWrap: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  list: {
-    padding: spacing.md,
-    paddingBottom: spacing.xl,
+  summaryCol: {
+    flex: 1,
+    alignItems: 'center',
   },
-  emptyWrap: {
-    flexGrow: 1,
-    justifyContent: 'center',
+  divider: {
+    width: 1,
+    height: 24,
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: spacing.sm + 4,
-    marginBottom: spacing.sm,
-    gap: spacing.sm + 2,
+    alignItems: 'flex-start',
+    gap: 10,
   },
   iconBox: {
     width: 36,
     height: 36,
-    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 2,
   },
   body: {
     flex: 1,
   },
-  title: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
+  metaLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
   },
-  meta: {
-    fontSize: typography.sizes.xs,
-    marginTop: 2,
+  deleteBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  clearBtn: {
-    marginTop: spacing.sm,
+  undoBar: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 8,
   },
 });

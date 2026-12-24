@@ -29,27 +29,46 @@ export function HistoryProvider({ children }) {
     }
   }, [entries, hydrated]);
 
-  const addHistoryEntry = useCallback(({ type, schemeIds = [], summary = '' }) => {
+  const addHistoryEntry = useCallback(({ type, schemeIds = [], summary = '', details = '' }) => {
     const newEntry = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       type,
       schemeIds,
       summary,
+      details,
       timestamp: new Date().toISOString(),
     };
 
     setEntries((prev) => {
-      // Avoid back-to-back duplicate view entries for the same scheme
+      // Collapse consecutive duplicate view or guide progress records for the same scheme
       if (
-        type === 'view' &&
+        (type === 'view' || type === 'guide') &&
         prev.length > 0 &&
-        prev[0].type === 'view' &&
+        prev[0].type === type &&
         prev[0].schemeIds?.[0] === schemeIds[0]
       ) {
         return [newEntry, ...prev.slice(1)].slice(0, MAX_HISTORY_ITEMS);
       }
       return [newEntry, ...prev].slice(0, MAX_HISTORY_ITEMS);
     });
+  }, []);
+
+  const removeHistoryEntry = useCallback((entryId) => {
+    setEntries((prev) => prev.filter((item) => item.id !== entryId));
+  }, []);
+
+  const restoreHistoryEntry = useCallback((entry) => {
+    if (!entry?.id) return;
+    setEntries((prev) => {
+      if (prev.some((item) => item.id === entry.id)) return prev;
+      return [entry, ...prev]
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .slice(0, MAX_HISTORY_ITEMS);
+    });
+  }, []);
+
+  const clearHistoryByType = useCallback((type) => {
+    setEntries((prev) => prev.filter((item) => item.type !== type));
   }, []);
 
   const clearHistory = useCallback(() => {
@@ -60,10 +79,21 @@ export function HistoryProvider({ children }) {
     () => ({
       entries,
       addHistoryEntry,
+      removeHistoryEntry,
+      restoreHistoryEntry,
+      clearHistoryByType,
       clearHistory,
       hydrated,
     }),
-    [entries, addHistoryEntry, clearHistory, hydrated]
+    [
+      entries,
+      addHistoryEntry,
+      removeHistoryEntry,
+      restoreHistoryEntry,
+      clearHistoryByType,
+      clearHistory,
+      hydrated,
+    ]
   );
 
   return <HistoryContext.Provider value={value}>{children}</HistoryContext.Provider>;

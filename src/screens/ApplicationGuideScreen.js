@@ -455,7 +455,15 @@ export function ApplicationGuideScreen({ navigation, route }) {
                       return (
                         <Pressable
                           key={opt.id}
-                          onPress={() => setDocumentStatus(scheme.id, doc.id, opt.id)}
+                          onPress={() => {
+                            setDocumentStatus(scheme.id, doc.id, opt.id);
+                            addHistoryEntry({
+                              type: 'guide',
+                              schemeIds: [scheme.id],
+                              summary: `Saved ${scheme.shortTitle} guide progress`,
+                              details: `${doc.label} → ${opt.label}`,
+                            });
+                          }}
                           accessibilityRole="radio"
                           accessibilityState={{ selected: active }}
                           style={[
@@ -506,7 +514,15 @@ export function ApplicationGuideScreen({ navigation, route }) {
             return (
               <Pressable
                 key={item.step}
-                onPress={() => toggleStepComplete(scheme.id, item.step)}
+                onPress={() => {
+                  toggleStepComplete(scheme.id, item.step);
+                  addHistoryEntry({
+                    type: 'guide',
+                    schemeIds: [scheme.id],
+                    summary: `Saved ${scheme.shortTitle} guide progress`,
+                    details: `Step ${item.step}: ${done ? 'Marked incomplete' : 'Completed'}`,
+                  });
+                }}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: done }}
                 style={[
