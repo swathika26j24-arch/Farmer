@@ -1,29 +1,32 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { ROUTES } from '../constants';
-import { ExploreScreen, HomeScreen, ProfileScreen } from '../screens';
-import { colors } from '../theme';
+import { useSettings } from '../hooks';
+import { HomeScreen, ProfileScreen, SavedSchemesScreen, SchemesScreen } from '../screens';
 
 const Tab = createBottomTabNavigator();
 
 const TAB_ICONS = {
   [ROUTES.HOME]: { active: 'home', inactive: 'home-outline' },
-  [ROUTES.EXPLORE]: { active: 'compass', inactive: 'compass-outline' },
+  [ROUTES.SCHEMES]: { active: 'leaf', inactive: 'leaf-outline' },
+  [ROUTES.SAVED_SCHEMES]: { active: 'bookmark', inactive: 'bookmark-outline' },
   [ROUTES.PROFILE]: { active: 'person', inactive: 'person-outline' },
 };
 
 export function MainTabNavigator() {
+  const { themeColors } = useSettings();
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.text,
+        headerStyle: { backgroundColor: themeColors.surface },
+        headerTintColor: themeColors.text,
         headerShadowVisible: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: themeColors.primary,
+        tabBarInactiveTintColor: themeColors.textMuted,
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          backgroundColor: themeColors.surface,
+          borderTopColor: themeColors.border,
         },
         tabBarIcon: ({ focused, color, size }) => {
           const iconSet = TAB_ICONS[route.name];
@@ -33,8 +36,13 @@ export function MainTabNavigator() {
       })}
     >
       <Tab.Screen name={ROUTES.HOME} component={HomeScreen} options={{ title: 'Kisora' }} />
-      <Tab.Screen name={ROUTES.EXPLORE} component={ExploreScreen} />
-      <Tab.Screen name={ROUTES.PROFILE} component={ProfileScreen} />
+      <Tab.Screen name={ROUTES.SCHEMES} component={SchemesScreen} options={{ title: 'Schemes' }} />
+      <Tab.Screen
+        name={ROUTES.SAVED_SCHEMES}
+        component={SavedSchemesScreen}
+        options={{ title: 'Saved' }}
+      />
+      <Tab.Screen name={ROUTES.PROFILE} component={ProfileScreen} options={{ title: 'Profile' }} />
     </Tab.Navigator>
   );
 }

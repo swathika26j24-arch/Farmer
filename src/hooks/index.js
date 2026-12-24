@@ -1,1 +1,9 @@
 export { useAppContext } from './useAppContext';
+export { useCompare } from './useCompare';
+export { useEligibility } from './useEligibility';
+export { useHistory } from './useHistory';
+export { useProfile } from './useProfile';
+export { useSavedSchemes } from './useSavedSchemes';
+export { useSchemes } from './useSchemes';
+export { useSettings } from './useSettings';
+export { useTheme } from './useTheme';

@@ -1,0 +1,156 @@
+import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { STORAGE_KEYS } from '../constants';
+import { getLocalSchemes, readStorageJSON, writeStorageJSON } from '../services';
+
+export const MAX_COMPARE = 3;
+
+export const SchemesContext = createContext(null);
+
+export function SchemesProvider({ children }) {
+  const schemes = useMemo(() => getLocalSchemes(), []);
+  const [savedIds, setSavedIds] = useState([]);
+  const [compareIds, setCompareIds] = useState([]);
+  const [guideProgress, setGuideProgress] = useState({});
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([
+      readStorageJSON(STORAGE_KEYS.SAVED_IDS, []),
+      readStorageJSON(STORAGE_KEYS.COMPARE_IDS, []),
+      readStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, {}),
+    ]).then(([saved, compare, progress]) => {
+      if (mounted) {
+        setSavedIds(Array.isArray(saved) ? saved : []);
+        setCompareIds(Array.isArray(compare) ? compare.slice(0, MAX_COMPARE) : []);
+        setGuideProgress(progress && typeof progress === 'object' ? progress : {});
+        setHydrated(true);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) writeStorageJSON(STORAGE_KEYS.SAVED_IDS, savedIds);
+  }, [savedIds, hydrated]);
+
+  useEffect(() => {
+    if (hydrated) writeStorageJSON(STORAGE_KEYS.COMPARE_IDS, compareIds);
+  }, [compareIds, hydrated]);
+
+  useEffect(() => {
+    if (hydrated) writeStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, guideProgress);
+  }, [guideProgress, hydrated]);
+
+  const toggleSaved = useCallback((schemeId) => {
+    setSavedIds((prev) =>
+      prev.includes(schemeId) ? prev.filter((id) => id !== schemeId) : [schemeId, ...prev]
+    );
+  }, []);
+
+  const isSaved = useCallback((schemeId) => savedIds.includes(schemeId), [savedIds]);
+
+  const toggleCompare = useCallback((schemeId) => {
+    let status = 'added';
+    setCompareIds((prev) => {
+      if (prev.includes(schemeId)) {
+        status = 'removed';
+        return prev.filter((id) => id !== schemeId);
+      }
+      if (prev.length >= MAX_COMPARE) {
+        status = 'full';
+        return prev;
+      }
+      return [...prev, schemeId];
+    });
+    return status;
+  }, []);
+
+  const removeCompare = useCallback((schemeId) => {
+    setCompareIds((prev) => prev.filter((id) => id !== schemeId));
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setCompareIds([]);
+  }, []);
+
+  const toggleDocumentCheck = useCallback((schemeId, docId) => {
+    setGuideProgress((prev) => {
+      const current = prev[schemeId] || { checkedDocumentIds: [], completedSteps: [] };
+      const exists = current.checkedDocumentIds.includes(docId);
+      const checkedDocumentIds = exists
+        ? current.checkedDocumentIds.filter((id) => id !== docId)
+        : [...current.checkedDocumentIds, docId];
+      return {
+        ...prev,
+        [schemeId]: {
+          ...current,
+          checkedDocumentIds,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
+
+  const toggleStepComplete = useCallback((schemeId, stepNumber) => {
+    setGuideProgress((prev) => {
+      const current = prev[schemeId] || { checkedDocumentIds: [], completedSteps: [] };
+      const exists = current.completedSteps.includes(stepNumber);
+      const completedSteps = exists
+        ? current.completedSteps.filter((n) => n !== stepNumber)
+        : [...current.completedSteps, stepNumber];
+      return {
+        ...prev,
+        [schemeId]: {
+          ...current,
+          completedSteps,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
+
+  const resetSchemesState = useCallback(() => {
+    setSavedIds([]);
+    setCompareIds([]);
+    setGuideProgress({});
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      schemes,
+      savedIds,
+      compareIds,
+      guideProgress,
+      maxCompare: MAX_COMPARE,
+      toggleSaved,
+      isSaved,
+      toggleCompare,
+      removeCompare,
+      clearCompare,
+      toggleDocumentCheck,
+      toggleStepComplete,
+      resetSchemesState,
+      hydrated,
+    }),
+    [
+      schemes,
+      savedIds,
+      compareIds,
+      guideProgress,
+      toggleSaved,
+      isSaved,
+      toggleCompare,
+      removeCompare,
+      clearCompare,
+      toggleDocumentCheck,
+      toggleStepComplete,
+      resetSchemesState,
+      hydrated,
+    ]
+  );
+
+  return <SchemesContext.Provider value={value}>{children}</SchemesContext.Provider>;
+}
