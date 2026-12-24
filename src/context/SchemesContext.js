@@ -96,7 +96,7 @@ export function SchemesProvider({ children }) {
 
   const toggleStepComplete = useCallback((schemeId, stepNumber) => {
     setGuideProgress((prev) => {
-      const current = prev[schemeId] || { checkedDocumentIds: [], completedSteps: [] };
+      const current = prev[schemeId] || { checkedDocumentIds: [], completedSteps: [], note: '' };
       const exists = current.completedSteps.includes(stepNumber);
       const completedSteps = exists
         ? current.completedSteps.filter((n) => n !== stepNumber)
@@ -109,6 +109,28 @@ export function SchemesProvider({ children }) {
           updatedAt: new Date().toISOString(),
         },
       };
+    });
+  }, []);
+
+  const setGuideNote = useCallback((schemeId, note) => {
+    setGuideProgress((prev) => {
+      const current = prev[schemeId] || { checkedDocumentIds: [], completedSteps: [], note: '' };
+      return {
+        ...prev,
+        [schemeId]: {
+          ...current,
+          note,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
+
+  const resetGuideProgress = useCallback((schemeId) => {
+    setGuideProgress((prev) => {
+      const next = { ...prev };
+      delete next[schemeId];
+      return next;
     });
   }, []);
 
@@ -132,6 +154,8 @@ export function SchemesProvider({ children }) {
       clearCompare,
       toggleDocumentCheck,
       toggleStepComplete,
+      setGuideNote,
+      resetGuideProgress,
       resetSchemesState,
       hydrated,
     }),
@@ -147,6 +171,8 @@ export function SchemesProvider({ children }) {
       clearCompare,
       toggleDocumentCheck,
       toggleStepComplete,
+      setGuideNote,
+      resetGuideProgress,
       resetSchemesState,
       hydrated,
     ]

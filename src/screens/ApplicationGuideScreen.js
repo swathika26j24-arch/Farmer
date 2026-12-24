@@ -1,16 +1,23 @@
 import { useEffect } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { EmptyState, PrimaryButton, ScreenContainer, StatusBadge } from '../components';
+import { Button, Card, Input, ScreenContainer, StatusBadge } from '../components';
 import { ROUTES } from '../constants';
-import { useHistory, useSchemes, useSettings } from '../hooks';
+import { useHistory, useSchemes, useTheme } from '../hooks';
 import { getSchemeById } from '../services';
-import { radius, spacing, typography } from '../theme';
+import { formatRelativeTime } from '../utils';
 
 export function ApplicationGuideScreen({ navigation, route }) {
   const { schemeId } = route.params || {};
-  const { themeColors } = useSettings();
-  const { schemes, guideProgress, toggleDocumentCheck, toggleStepComplete } = useSchemes();
+  const { colors, layout, radius, spacing, typography } = useTheme();
+  const {
+    schemes,
+    guideProgress,
+    toggleDocumentCheck,
+    toggleStepComplete,
+    setGuideNote,
+    resetGuideProgress,
+  } = useSchemes();
   const { addHistoryEntry } = useHistory();
 
   const scheme = getSchemeById(schemes, schemeId);
@@ -25,23 +32,104 @@ export function ApplicationGuideScreen({ navigation, route }) {
     }
   }, [scheme?.id, addHistoryEntry]);
 
+  // Picker fallback when opened directly without a schemeId
   if (!scheme) {
     return (
-      <ScreenContainer>
-        <EmptyState
-          icon="list-outline"
-          title="No scheme selected"
-          message="Open any scheme's details to launch its interactive document and application checklist."
-          actionLabel="Browse Schemes"
-          onAction={() => navigation.navigate(ROUTES.MAIN_TABS, { screen: ROUTES.SCHEMES })}
-        />
+      <ScreenContainer padded={false}>
+        <ScrollView
+          contentContainerStyle={{
+            padding: layout.screenPadding,
+            paddingBottom: spacing.xxl,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={[typography.textVariants.title, { color: colors.text }]}>
+            Application Guides
+          </Text>
+          <Text
+            style={[
+              typography.textVariants.body,
+              { color: colors.textSecondary, marginTop: 4, marginBottom: spacing.md },
+            ]}
+          >
+            Choose a scheme below to track required documents and step-by-step progress offline.
+          </Text>
+
+          <View style={{ gap: spacing.sm }}>
+            {schemes.map((item) => {
+              const p = guideProgress[item.id] || {
+                checkedDocumentIds: [],
+                completedSteps: [],
+              };
+              const total = item.requiredDocuments.length + item.applicationSteps.length;
+              const done = p.checkedDocumentIds.length + p.completedSteps.length;
+              const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+              return (
+                <Card
+                  key={item.id}
+                  variant="elevated"
+                  padding="sm"
+                  onPress={() =>
+                    navigation.navigate(ROUTES.APPLICATION_GUIDE, { schemeId: item.id })
+                  }
+                >
+                  <View style={styles.pickerRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.textVariants.subheading, { color: colors.text }]}>
+                        {item.shortTitle}
+                      </Text>
+                      <Text
+                        style={[
+                          typography.textVariants.caption,
+                          { color: colors.textSecondary, marginTop: 2 },
+                        ]}
+                      >
+                        {done}/{total} completed
+                      </Text>
+                      <View
+                        style={[
+                          styles.trackSmall,
+                          { backgroundColor: colors.creamDeep, borderRadius: radius.full },
+                        ]}
+                      >
+                        <View
+                          style={{
+                            width: `${pct}%`,
+                            height: '100%',
+                            backgroundColor: colors.primary,
+                            borderRadius: radius.full,
+                          }}
+                        />
+                      </View>
+                    </View>
+                    <StatusBadge
+                      label={`${pct}%`}
+                      tone={pct === 100 ? 'success' : done > 0 ? 'primary' : 'neutral'}
+                    />
+                  </View>
+                </Card>
+              );
+            })}
+          </View>
+        </ScrollView>
       </ScreenContainer>
     );
   }
 
-  const progress = guideProgress[scheme.id] || { checkedDocumentIds: [], completedSteps: [] };
-  const totalItems = scheme.requiredDocuments.length + scheme.applicationSteps.length;
-  const doneItems = progress.checkedDocumentIds.length + progress.completedSteps.length;
+  const progress = guideProgress[scheme.id] || {
+    checkedDocumentIds: [],
+    completedSteps: [],
+    note: '',
+    updatedAt: null,
+  };
+
+  const docsDone = progress.checkedDocumentIds.length;
+  const docsTotal = scheme.requiredDocuments.length;
+  const stepsDone = progress.completedSteps.length;
+  const stepsTotal = scheme.applicationSteps.length;
+
+  const totalItems = docsTotal + stepsTotal;
+  const doneItems = docsDone + stepsDone;
   const pct = totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100);
 
   const openPortal = async () => {
@@ -57,242 +145,388 @@ export function ApplicationGuideScreen({ navigation, route }) {
     }
   };
 
+  const confirmReset = () => {
+    Alert.alert(
+      'Reset checklist progress?',
+      `This will clear all checked documents, completed steps, and notes saved for ${scheme.shortTitle}.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset',
+          style: 'destructive',
+          onPress: () => resetGuideProgress(scheme.id),
+        },
+      ]
+    );
+  };
+
   return (
     <ScreenContainer padded={false}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View
-          style={[
-            styles.progressCard,
-            { backgroundColor: themeColors.surface, borderColor: themeColors.border },
-          ]}
-        >
+      <ScrollView
+        contentContainerStyle={{
+          padding: layout.screenPadding,
+          paddingBottom: spacing.xxl,
+        }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Hero Progress Card */}
+        <Card variant="accent" padding="lg" style={{ marginBottom: spacing.md }}>
           <View style={styles.progressTop}>
-            <Text style={[styles.title, { color: themeColors.text }]}>{scheme.shortTitle} Guide</Text>
-            <StatusBadge
-              label={`${pct}% Ready`}
-              tone={pct === 100 ? 'success' : 'primary'}
-            />
-          </View>
-          <Text style={[styles.subtitle, { color: themeColors.textSecondary }]}>
-            {doneItems} of {totalItems} checklist items completed (saved offline)
-          </Text>
-          <View style={[styles.track, { backgroundColor: themeColors.surfaceMuted }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.textVariants.title, { color: colors.white }]}>
+                {scheme.shortTitle} Guide
+              </Text>
+              <Text
+                style={[
+                  typography.textVariants.caption,
+                  { color: 'rgba(250,246,236,0.85)', marginTop: 2 },
+                ]}
+              >
+                {doneItems} of {totalItems} items checked
+                {progress.updatedAt
+                  ? ` · Saved ${formatRelativeTime(progress.updatedAt)}`
+                  : ' · Saves automatically offline'}
+              </Text>
+            </View>
             <View
               style={[
-                styles.fill,
-                { width: `${pct}%`, backgroundColor: themeColors.primary },
+                styles.pctPill,
+                {
+                  backgroundColor: pct === 100 ? colors.cream : 'rgba(250,246,236,0.18)',
+                  borderRadius: radius.full,
+                },
               ]}
+            >
+              <Text
+                style={{
+                  fontSize: typography.sizes.sm,
+                  fontWeight: typography.weights.bold,
+                  color: pct === 100 ? colors.primaryDark : colors.white,
+                }}
+              >
+                {pct}%
+              </Text>
+            </View>
+          </View>
+
+          <View
+            style={[
+              styles.track,
+              {
+                backgroundColor: 'rgba(250,246,236,0.22)',
+                borderRadius: radius.full,
+                marginTop: spacing.md,
+              },
+            ]}
+          >
+            <View
+              style={{
+                width: `${pct}%`,
+                height: '100%',
+                backgroundColor: colors.cream,
+                borderRadius: radius.full,
+              }}
             />
           </View>
-        </View>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: themeColors.surface, borderColor: themeColors.border },
-          ]}
-        >
-          <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
-            1. Document Checklist
-          </Text>
-          {scheme.requiredDocuments.map((doc) => {
+          <View style={[styles.subStats, { marginTop: spacing.md }]}>
+            <View style={styles.subStatBox}>
+              <Text style={[typography.textVariants.subheading, { color: colors.white }]}>
+                {docsDone}/{docsTotal}
+              </Text>
+              <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.8)' }]}>
+                Documents
+              </Text>
+            </View>
+            <View style={styles.subStatDivider} />
+            <View style={styles.subStatBox}>
+              <Text style={[typography.textVariants.subheading, { color: colors.white }]}>
+                {stepsDone}/{stepsTotal}
+              </Text>
+              <Text style={[typography.textVariants.caption, { color: 'rgba(250,246,236,0.8)' }]}>
+                Steps Done
+              </Text>
+            </View>
+          </View>
+        </Card>
+
+        {/* Completion Banner */}
+        {pct === 100 ? (
+          <Card
+            variant="cream"
+            padding="sm"
+            style={{
+              backgroundColor: colors.primaryLight,
+              borderColor: colors.primary,
+              marginBottom: spacing.md,
+            }}
+          >
+            <View style={styles.doneBanner}>
+              <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
+              <Text
+                style={[
+                  typography.textVariants.bodyStrong,
+                  { color: colors.primaryDark, flex: 1 },
+                ]}
+              >
+                All checklist items complete! Verify final requirements on the official portal.
+              </Text>
+            </View>
+          </Card>
+        ) : null}
+
+        {/* 1. Document Checklist */}
+        <Card variant="elevated" style={{ marginBottom: spacing.md }}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="document-text-outline" size={18} color={colors.primary} />
+            <Text style={[typography.textVariants.subheading, { color: colors.text, flex: 1 }]}>
+              1. Document Checklist
+            </Text>
+            <StatusBadge
+              label={`${docsDone}/${docsTotal}`}
+              tone={docsDone === docsTotal ? 'success' : 'neutral'}
+            />
+          </View>
+
+          {scheme.requiredDocuments.map((doc, idx) => {
             const checked = progress.checkedDocumentIds.includes(doc.id);
             return (
               <Pressable
                 key={doc.id}
                 onPress={() => toggleDocumentCheck(scheme.id, doc.id)}
-                style={[styles.checkRow, { borderBottomColor: themeColors.border }]}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked }}
+                style={[
+                  styles.checkRow,
+                  idx < docsTotal - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
               >
                 <Ionicons
                   name={checked ? 'checkbox' : 'square-outline'}
-                  size={22}
-                  color={checked ? themeColors.primary : themeColors.textMuted}
+                  size={24}
+                  color={checked ? colors.primary : colors.textMuted}
                 />
                 <View style={styles.checkBody}>
+                  <View style={styles.titleLine}>
+                    <Text
+                      style={[
+                        typography.textVariants.bodyStrong,
+                        {
+                          flex: 1,
+                          color: checked ? colors.textMuted : colors.text,
+                          textDecorationLine: checked ? 'line-through' : 'none',
+                        },
+                      ]}
+                    >
+                      {doc.label}
+                    </Text>
+                    <StatusBadge
+                      label={doc.required ? 'Required' : 'Optional'}
+                      tone={doc.required ? 'primary' : 'neutral'}
+                    />
+                  </View>
                   <Text
                     style={[
-                      styles.checkTitle,
-                      {
-                        color: checked ? themeColors.textMuted : themeColors.text,
-                        textDecorationLine: checked ? 'line-through' : 'none',
-                      },
+                      typography.textVariants.caption,
+                      { color: colors.textSecondary, marginTop: 2 },
                     ]}
                   >
-                    {doc.label} {doc.required ? '*' : '(Optional)'}
-                  </Text>
-                  <Text style={[styles.checkNotes, { color: themeColors.textSecondary }]}>
                     {doc.notes}
                   </Text>
                 </View>
               </Pressable>
             );
           })}
-        </View>
+        </Card>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: themeColors.surface, borderColor: themeColors.border },
-          ]}
-        >
-          <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
-            2. Step-by-Step Application
-          </Text>
-          {scheme.applicationSteps.map((item) => {
+        {/* 2. Step-by-Step Application */}
+        <Card variant="elevated" style={{ marginBottom: spacing.md }}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="list-circle-outline" size={18} color={colors.primary} />
+            <Text style={[typography.textVariants.subheading, { color: colors.text, flex: 1 }]}>
+              2. Step-by-Step Procedure
+            </Text>
+            <StatusBadge
+              label={`${stepsDone}/${stepsTotal}`}
+              tone={stepsDone === stepsTotal ? 'success' : 'neutral'}
+            />
+          </View>
+
+          {scheme.applicationSteps.map((item, idx) => {
             const done = progress.completedSteps.includes(item.step);
             return (
               <Pressable
                 key={item.step}
                 onPress={() => toggleStepComplete(scheme.id, item.step)}
-                style={[styles.stepRow, { borderBottomColor: themeColors.border }]}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: done }}
+                style={[
+                  styles.stepRow,
+                  idx < stepsTotal - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
               >
-                <View
-                  style={[
-                    styles.stepBadge,
-                    {
-                      backgroundColor: done ? themeColors.primary : themeColors.primaryLight,
-                    },
-                  ]}
-                >
-                  {done ? (
-                    <Ionicons name="checkmark" size={14} color={themeColors.white} />
-                  ) : (
-                    <Text style={[styles.stepNum, { color: themeColors.primary }]}>{item.step}</Text>
-                  )}
-                </View>
+                <Ionicons
+                  name={done ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color={done ? colors.primary : colors.textMuted}
+                  style={{ marginTop: 1 }}
+                />
                 <View style={styles.checkBody}>
-                  <View style={styles.stepHeader}>
+                  <View style={styles.titleLine}>
                     <Text
                       style={[
-                        styles.checkTitle,
+                        typography.textVariants.bodyStrong,
                         {
-                          color: done ? themeColors.textMuted : themeColors.text,
+                          flex: 1,
+                          color: done ? colors.textMuted : colors.text,
                           textDecorationLine: done ? 'line-through' : 'none',
                         },
                       ]}
                     >
-                      {item.title}
+                      Step {item.step}: {item.title}
                     </Text>
                     <StatusBadge label={item.channel} tone="neutral" />
                   </View>
-                  <Text style={[styles.checkNotes, { color: themeColors.textSecondary }]}>
+                  <Text
+                    style={[
+                      typography.textVariants.caption,
+                      { color: colors.textSecondary, marginTop: 2, lineHeight: 18 },
+                    ]}
+                  >
                     {item.description}
                   </Text>
                 </View>
               </Pressable>
             );
           })}
-        </View>
+        </Card>
 
-        <PrimaryButton
+        {/* 3. Local Reference Notes */}
+        <Card variant="elevated" style={{ marginBottom: spacing.md }}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="create-outline" size={18} color={colors.primary} />
+            <Text style={[typography.textVariants.subheading, { color: colors.text }]}>
+              3. Personal Notes (Saved Locally)
+            </Text>
+          </View>
+          <Input
+            value={progress.note || ''}
+            onChangeText={(text) => setGuideNote(scheme.id, text)}
+            placeholder="Save application ID, CSC appointment date, or bank notes..."
+            multiline
+            surface="cream"
+            helperText="Stored only on this device for your reference."
+          />
+        </Card>
+
+        <Button
           title="Open Official Application Portal"
           icon="open-outline"
           onPress={openPortal}
-          style={styles.cta}
+          fullWidth
+          style={{ marginBottom: spacing.sm }}
         />
-        <PrimaryButton
+        <Button
           title="Need Help? View FAQs"
           icon="help-circle-outline"
           variant="outline"
           onPress={() => navigation.navigate(ROUTES.HELP, { topicId: 'official' })}
+          fullWidth
+          style={{ marginBottom: spacing.sm }}
         />
+        {doneItems > 0 || (progress.note && progress.note.trim().length > 0) ? (
+          <Button
+            title="Reset Checklist Progress"
+            icon="refresh-outline"
+            variant="ghost"
+            onPress={confirmReset}
+            fullWidth
+          />
+        ) : null}
       </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: spacing.md,
-    paddingBottom: spacing.xl,
+  pickerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  progressCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+  trackSmall: {
+    height: 6,
+    marginTop: 8,
+    overflow: 'hidden',
   },
   progressTop: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    gap: 10,
   },
-  title: {
-    fontSize: typography.sizes.lg,
-    fontWeight: typography.weights.bold,
-  },
-  subtitle: {
-    fontSize: typography.sizes.xs,
-    marginBottom: spacing.sm,
+  pctPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   track: {
     height: 8,
-    borderRadius: radius.full,
     overflow: 'hidden',
   },
-  fill: {
-    height: '100%',
-    borderRadius: radius.full,
+  subStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(250,246,236,0.12)',
+    borderRadius: 12,
+    paddingVertical: 10,
   },
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+  subStatBox: {
+    flex: 1,
+    alignItems: 'center',
   },
-  sectionTitle: {
-    fontSize: typography.sizes.md,
-    fontWeight: typography.weights.bold,
-    marginBottom: spacing.sm,
+  subStatDivider: {
+    width: 1,
+    height: 26,
+    backgroundColor: 'rgba(250,246,236,0.25)',
+  },
+  doneBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
   },
   checkRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+    paddingVertical: 10,
   },
   stepRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm + 2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  stepBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  stepNum: {
-    fontSize: typography.sizes.xs,
-    fontWeight: typography.weights.bold,
-  },
-  stepHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.xs,
-    flexWrap: 'wrap',
+    gap: 10,
+    paddingVertical: 12,
   },
   checkBody: {
     flex: 1,
   },
-  checkTitle: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-    flexShrink: 1,
-  },
-  checkNotes: {
-    fontSize: typography.sizes.xs,
-    lineHeight: 18,
-    marginTop: 2,
-  },
-  cta: {
-    marginBottom: spacing.sm,
+  titleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    flexWrap: 'wrap',
   },
 });
