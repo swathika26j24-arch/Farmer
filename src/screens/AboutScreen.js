@@ -1,23 +1,15 @@
-import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, ScreenContainer, StatusBadge } from '../components';
 import { APP_CONFIG, ROUTES } from '../constants';
 import { NON_GOV_DISCLAIMER, PRIVACY_POINTS, SCHEMES_DATASET_META } from '../data';
 import { useTheme } from '../hooks';
-import { formatDate } from '../utils';
+import { formatDate, openOfficialUrl } from '../utils';
 
 export function AboutContent({ navigation, showHelpButton = true }) {
   const { colors, radius, spacing, typography } = useTheme();
 
-  const openPortal = async (url) => {
-    try {
-      const ok = await Linking.canOpenURL(url);
-      if (ok) await Linking.openURL(url);
-      else Alert.alert('Official Portal', url);
-    } catch {
-      Alert.alert('Unable to open link', url);
-    }
-  };
+  const openPortal = (url) => openOfficialUrl(url);
 
   return (
     <View>

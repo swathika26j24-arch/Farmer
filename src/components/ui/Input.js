@@ -76,6 +76,7 @@ export function Input({
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={colors.textMuted}
+          accessibilityLabel={label || placeholder}
           multiline={multiline}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -93,7 +94,13 @@ export function Input({
         />
 
         {rightIcon ? (
-          <Pressable onPress={onRightIconPress} hitSlop={8} disabled={!onRightIconPress}>
+          <Pressable
+            onPress={onRightIconPress}
+            accessibilityRole="button"
+            accessibilityLabel={label ? `Action for ${label}` : 'Input action'}
+            hitSlop={8}
+            disabled={!onRightIconPress}
+          >
             <Ionicons
               name={rightIcon}
               size={18}

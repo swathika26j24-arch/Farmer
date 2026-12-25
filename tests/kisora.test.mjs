@@ -273,3 +273,33 @@ test('formatters handle valid and edge-case inputs cleanly', () => {
   assert.equal(formatRelativeTime(new Date().toISOString()), 'Just now');
   assert.equal(formatRelativeTime(null), '');
 });
+
+// =============================================================================
+// 8. URL & Phone Security Validation (mirrors src/utils/urlSecurity.js rules)
+// =============================================================================
+test('security validator allows only HTTPS .gov.in/.nic.in URLs and safe phone numbers', () => {
+  const OFFICIAL_DOMAIN_PATTERN = /\.(gov|nic)\.in$/i;
+  const SAFE_PHONE_PATTERN = /^[0-9+][0-9\s-]{4,18}$/;
+  const isOfficial = (raw) => {
+    try {
+      const u = new URL(raw.trim());
+      return u.protocol === 'https:' && OFFICIAL_DOMAIN_PATTERN.test(u.hostname);
+    } catch {
+      return false;
+    }
+  };
+
+  assert.equal(isOfficial('https://pmkisan.gov.in'), true);
+  assert.equal(isOfficial('https://findmycsc.nic.in'), true);
+  assert.equal(isOfficial('http://pmkisan.gov.in'), false);
+  assert.equal(isOfficial('javascript:alert(1)'), false);
+  assert.equal(isOfficial('https://example.com'), false);
+  assert.equal(isOfficial('https://pmkisan.gov.in.evil.com'), false);
+
+  for (const s of SCHEMES) assert.equal(isOfficial(s.officialUrl), true, s.officialUrl);
+  for (const r of OFFICIAL_RESOURCES) {
+    if (r.url) assert.equal(isOfficial(r.url), true, r.url);
+    if (r.phone) assert.equal(SAFE_PHONE_PATTERN.test(r.phone), true, r.phone);
+  }
+  assert.equal(SAFE_PHONE_PATTERN.test('abc;rm -rf'), false);
+});

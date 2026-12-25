@@ -374,7 +374,12 @@ export function CompareScreen({ navigation, route }) {
                     >
                       {scheme.shortTitle}
                     </Text>
-                    <Pressable onPress={() => removeCompare(scheme.id)} hitSlop={8}>
+                    <Pressable
+                      onPress={() => removeCompare(scheme.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${scheme.shortTitle} from comparison`}
+                      hitSlop={8}
+                    >
                       <Ionicons name="close-circle" size={18} color="rgba(250,246,236,0.85)" />
                     </Pressable>
                   </View>

@@ -24,12 +24,21 @@ export function CompareTray({ count, max = 4, onCompare, onClear }) {
       </View>
 
       <View style={styles.actions}>
-        <Pressable onPress={onClear} hitSlop={8} style={styles.clearBtn}>
+        <Pressable
+          onPress={onClear}
+          accessibilityRole="button"
+          accessibilityLabel="Clear comparison selection"
+          hitSlop={8}
+          style={styles.clearBtn}
+        >
           <Text style={[styles.clearText, { color: themeColors.white }]}>Clear</Text>
         </Pressable>
         <Pressable
           onPress={onCompare}
           disabled={count < 2}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: count < 2 }}
+          accessibilityLabel={`Compare ${count} selected schemes`}
           style={[
             styles.goBtn,
             {

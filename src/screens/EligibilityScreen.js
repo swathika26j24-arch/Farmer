@@ -233,6 +233,7 @@ export function EligibilityScreen({ navigation, route }) {
               placeholder="e.g. 250000"
               keyboardType="numeric"
               surface="cream"
+              helperText="Optional — stays on device"
               style={{ flex: 1 }}
             />
           </View>

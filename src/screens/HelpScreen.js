@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, EmptyState, ScreenContainer, SearchBar, StatusBadge } from '../components';
 import {
@@ -10,6 +10,7 @@ import {
   QUICK_HELP_GUIDES,
 } from '../data';
 import { useTheme } from '../hooks';
+import { openOfficialUrl, openSafePhoneDialer } from '../utils';
 import { AboutContent } from './AboutScreen';
 
 const TABS = [
@@ -39,26 +40,9 @@ export function HelpScreen({ navigation, route }) {
     );
   }, [query]);
 
-  const openUrl = async (url) => {
-    try {
-      const ok = await Linking.canOpenURL(url);
-      if (ok) await Linking.openURL(url);
-      else Alert.alert('Official Portal URL', url);
-    } catch {
-      Alert.alert('Unable to open link', url);
-    }
-  };
+  const openUrl = (url) => openOfficialUrl(url);
 
-  const callNumber = async (phone) => {
-    const tel = `tel:${phone.replace(/[^0-9+]/g, '')}`;
-    try {
-      const ok = await Linking.canOpenURL(tel);
-      if (ok) await Linking.openURL(tel);
-      else Alert.alert('Helpline Number', phone);
-    } catch {
-      Alert.alert('Helpline Number', phone);
-    }
-  };
+  const callNumber = (phone) => openSafePhoneDialer(phone);
 
   return (
     <ScreenContainer padded={false}>
@@ -89,6 +73,9 @@ export function HelpScreen({ navigation, route }) {
               <Pressable
                 key={tab.id}
                 onPress={() => setActiveTab(tab.id)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={tab.label}
                 style={[
                   styles.tabBtn,
                   {
@@ -311,6 +298,9 @@ export function HelpScreen({ navigation, route }) {
                     <Pressable
                       key={faq.id}
                       onPress={() => setExpandedId(open ? null : faq.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: open }}
+                      accessibilityLabel={faq.question}
                       style={[
                         styles.faqRow,
                         idx < filteredFaqs.length - 1 && {

@@ -22,6 +22,9 @@ export function FilterChips({ options, selectedId, onSelect, style }) {
           <Pressable
             key={opt.id}
             onPress={() => onSelect(opt.id)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={`${opt.label}${opt.count !== undefined ? `, ${opt.count} items` : ''}`}
             style={[
               styles.chip,
               {

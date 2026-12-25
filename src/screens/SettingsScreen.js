@@ -554,7 +554,13 @@ export function SettingsScreen() {
                     },
                   ]}
                 >
-                  <Pressable onPress={() => toggleReminderCompleted(rem.id)} hitSlop={8}>
+                  <Pressable
+                    onPress={() => toggleReminderCompleted(rem.id)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: rem.completed }}
+                    accessibilityLabel={`Mark reminder ${rem.title} as ${rem.completed ? 'incomplete' : 'complete'}`}
+                    hitSlop={8}
+                  >
                     <Ionicons
                       name={rem.completed ? 'checkbox' : 'square-outline'}
                       size={22}
@@ -583,7 +589,12 @@ export function SettingsScreen() {
                       />
                     </View>
                   </View>
-                  <Pressable onPress={() => deleteReminder(rem.id)} hitSlop={8}>
+                  <Pressable
+                    onPress={() => deleteReminder(rem.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete reminder ${rem.title}`}
+                    hitSlop={8}
+                  >
                     <Ionicons name="trash-outline" size={18} color={colors.error} />
                   </Pressable>
                 </View>

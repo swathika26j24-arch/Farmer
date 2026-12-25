@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, EmptyState, ScreenContainer, StatusBadge } from '../components';
 import { ROUTES } from '../constants';
@@ -13,7 +13,7 @@ import {
   useTheme,
 } from '../hooks';
 import { getSchemeById, DATA_SOURCE } from '../services';
-import { formatDate, formatRelativeTime, getDocumentChecklistStats, getDocumentStatus, DOC_STATUS } from '../utils';
+import { formatDate, formatRelativeTime, getDocumentChecklistStats, getDocumentStatus, DOC_STATUS, openOfficialUrl } from '../utils';
 
 export function SchemeDetailsScreen({ navigation, route }) {
   const { schemeId } = route.params || {};
@@ -77,19 +77,7 @@ export function SchemeDetailsScreen({ navigation, route }) {
     }
   };
 
-  const handleOpenOfficial = async () => {
-    if (!scheme.officialUrl) return;
-    try {
-      const supported = await Linking.canOpenURL(scheme.officialUrl);
-      if (supported) {
-        await Linking.openURL(scheme.officialUrl);
-      } else {
-        Alert.alert('Official Portal URL', scheme.officialUrl);
-      }
-    } catch {
-      Alert.alert('Error', 'Unable to open the official portal right now.');
-    }
-  };
+  const handleOpenOfficial = () => openOfficialUrl(scheme.officialUrl);
 
   const handleShare = async () => {
     try {
@@ -491,6 +479,8 @@ export function SchemeDetailsScreen({ navigation, route }) {
 
           <Pressable
             onPress={handleOpenOfficial}
+            accessibilityRole="link"
+            accessibilityLabel={`Open official portal ${scheme.officialUrl}`}
             style={[
               styles.linkRow,
               {

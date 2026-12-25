@@ -11,6 +11,7 @@ import {
   formatRelativeTime,
   getDocumentChecklistStats,
   getDocumentStatus,
+  openOfficialUrl,
 } from '../utils';
 
 export function ApplicationGuideScreen({ navigation, route }) {
@@ -180,18 +181,7 @@ export function ApplicationGuideScreen({ navigation, route }) {
     };
   };
 
-  const openPortal = async () => {
-    try {
-      const canOpen = await Linking.canOpenURL(scheme.officialUrl);
-      if (canOpen) {
-        await Linking.openURL(scheme.officialUrl);
-      } else {
-        Alert.alert('Portal URL', scheme.officialUrl);
-      }
-    } catch {
-      Alert.alert('Unable to open portal', scheme.officialUrl);
-    }
-  };
+  const openPortal = () => openOfficialUrl(scheme.officialUrl);
 
   const confirmReset = () => {
     Alert.alert(
@@ -586,7 +576,7 @@ export function ApplicationGuideScreen({ navigation, route }) {
             placeholder="Save application ID, CSC appointment date, or bank notes..."
             multiline
             surface="cream"
-            helperText="Stored only on this device for your reference."
+            helperText="Stored locally on this device only. Do not enter Aadhaar, PAN, bank account numbers, OTPs, or passwords."
           />
         </Card>
 

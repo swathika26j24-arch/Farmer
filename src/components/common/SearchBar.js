@@ -33,6 +33,8 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search schemes..
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
+        accessibilityRole="search"
+        accessibilityLabel={placeholder}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[
@@ -43,7 +45,12 @@ export function SearchBar({ value, onChangeText, placeholder = 'Search schemes..
         autoCorrect={false}
       />
       {value ? (
-        <Pressable onPress={() => onChangeText('')} hitSlop={8}>
+        <Pressable
+          onPress={() => onChangeText('')}
+          accessibilityRole="button"
+          accessibilityLabel="Clear search"
+          hitSlop={8}
+        >
           <Ionicons name="close-circle" size={18} color={colors.textMuted} />
         </Pressable>
       ) : null}

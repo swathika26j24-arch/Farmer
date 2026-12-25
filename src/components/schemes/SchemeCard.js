@@ -60,7 +60,13 @@ export function SchemeCard({
           ) : null}
         </View>
         {onToggleSave ? (
-          <Pressable onPress={onToggleSave} hitSlop={10}>
+          <Pressable
+            onPress={onToggleSave}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSaved }}
+            accessibilityLabel={isSaved ? `Remove ${scheme.shortTitle} from saved schemes` : `Save ${scheme.shortTitle}`}
+            hitSlop={10}
+          >
             <Ionicons
               name={isSaved ? 'bookmark' : 'bookmark-outline'}
               size={20}
@@ -143,6 +149,9 @@ export function SchemeCard({
         {onToggleCompare ? (
           <Pressable
             onPress={onToggleCompare}
+            accessibilityRole="button"
+            accessibilityState={{ selected: inCompare }}
+            accessibilityLabel={inCompare ? `Remove ${scheme.shortTitle} from comparison` : `Add ${scheme.shortTitle} to comparison`}
             hitSlop={8}
             style={[
               styles.compareBtn,

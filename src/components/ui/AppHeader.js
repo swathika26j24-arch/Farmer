@@ -47,6 +47,8 @@ export function AppHeader({
         {onBack ? (
           <Pressable
             onPress={onBack}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
             hitSlop={10}
             style={[
               styles.iconBtn,
@@ -84,6 +86,8 @@ export function AppHeader({
       ) : rightIcon && onRightPress ? (
         <Pressable
           onPress={onRightPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Action for ${title}`}
           hitSlop={10}
           style={[
             styles.iconBtn,

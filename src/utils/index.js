@@ -10,3 +10,9 @@ export {
   formatLandSize,
   formatRelativeTime,
 } from './formatters';
+export {
+  isOfficialGovUrl,
+  isSafePhoneNumber,
+  openOfficialUrl,
+  openSafePhoneDialer,
+} from './urlSecurity';
