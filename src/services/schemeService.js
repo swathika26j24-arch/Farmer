@@ -1,10 +1,17 @@
+import { STORAGE_KEYS } from '../constants';
 import { SCHEMES, SCHEMES_DATASET_META } from '../data';
 import { filterByCriteria } from './filterService';
 import { searchSchemes } from './searchService';
+import { readStorageJSON, removeStorageKey, writeStorageJSON } from './storageService';
+
+export const DATA_SOURCE = {
+  BUNDLED: 'bundled',
+  CACHED: 'cached',
+};
 
 /**
  * Offline-first scheme data catalog service.
- * Composes filterService and searchService for a unified query API.
+ * Clearly distinguishes bundled seed data from AsyncStorage-cached snapshots.
  */
 export function getLocalSchemes() {
   return SCHEMES;
@@ -36,4 +43,49 @@ export function filterSchemes(
 ) {
   const byCriteria = filterByCriteria(schemes, { category, level, state, benefitType });
   return searchSchemes(byCriteria, query);
+}
+
+export async function cacheSchemesSnapshot(schemes = SCHEMES, meta = SCHEMES_DATASET_META) {
+  const cachedAt = new Date().toISOString();
+  const payload = {
+    schemes,
+    meta,
+    cachedAt,
+    version: meta?.version || '1.0.0',
+  };
+  const ok = await writeStorageJSON(STORAGE_KEYS.SCHEMES_CACHE, payload);
+  return ok ? payload : null;
+}
+
+export async function loadOfflineSchemesCatalog() {
+  const cached = await readStorageJSON(STORAGE_KEYS.SCHEMES_CACHE, null);
+  const validCache =
+    cached &&
+    Array.isArray(cached.schemes) &&
+    cached.schemes.length > 0 &&
+    cached.version === SCHEMES_DATASET_META.version;
+
+  if (validCache) {
+    return {
+      schemes: cached.schemes,
+      meta: cached.meta || SCHEMES_DATASET_META,
+      source: DATA_SOURCE.CACHED,
+      cachedAt: cached.cachedAt || null,
+      verificationDate: cached.meta?.lastReviewed || SCHEMES_DATASET_META.lastReviewed,
+    };
+  }
+
+  // Fallback to bundled dataset & seed local offline cache
+  const snapshot = await cacheSchemesSnapshot(SCHEMES, SCHEMES_DATASET_META);
+  return {
+    schemes: SCHEMES,
+    meta: SCHEMES_DATASET_META,
+    source: DATA_SOURCE.BUNDLED,
+    cachedAt: snapshot?.cachedAt || null,
+    verificationDate: SCHEMES_DATASET_META.lastReviewed,
+  };
+}
+
+export async function clearSchemesCache() {
+  return removeStorageKey(STORAGE_KEYS.SCHEMES_CACHE);
 }

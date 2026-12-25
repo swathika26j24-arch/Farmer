@@ -24,8 +24,8 @@ import {
   useTheme,
   useTranslation,
 } from '../hooks';
-import { removeStorageKeys } from '../services';
-import { formatDate } from '../utils';
+import { DATA_SOURCE, removeStorageKeys } from '../services';
+import { formatDate, formatRelativeTime } from '../utils';
 
 const REMINDER_PRESETS = [
   { id: '1h', label: 'In 1 hour', getDate: () => new Date(Date.now() + 60 * 60 * 1000) },
@@ -76,7 +76,15 @@ export function SettingsScreen() {
   const { colors, layout, radius, spacing, typography } = useTheme();
   const { profile, updateProfile, resetProfile } = useProfile();
   const { savedIds, clearSaved } = useSavedSchemes();
-  const { guideProgress, resetSchemesState } = useSchemes();
+  const {
+    guideProgress,
+    catalogSource,
+    catalogCachedAt,
+    catalogMeta,
+    refreshCatalogCache,
+    clearCatalogCache,
+    resetSchemesState,
+  } = useSchemes();
   const { entries, clearHistory } = useHistory();
   const {
     reminders,
@@ -197,6 +205,18 @@ export function SettingsScreen() {
   };
 
   const dataRows = [
+    {
+      label: catalogSource === DATA_SOURCE.CACHED ? 'Schemes Cache (Offline)' : 'Bundled Catalog',
+      count: catalogSource === DATA_SOURCE.CACHED ? 'Cached' : 'Bundled',
+      icon: 'cloud-offline-outline',
+      disabled: catalogSource !== DATA_SOURCE.CACHED,
+      onClear: () =>
+        confirmClearSection(
+          'Clear offline scheme cache?',
+          'Kisora will revert to the built-in bundled dataset until re-cached.',
+          clearCatalogCache
+        ),
+    },
     {
       label: 'Saved Schemes',
       count: savedIds.length,
@@ -640,10 +660,10 @@ export function SettingsScreen() {
                 </Text>
                 <StatusBadge label={`${row.count}`} tone="neutral" />
                 <Pressable
-                  disabled={row.count === 0}
+                  disabled={row.disabled !== undefined ? row.disabled : row.count === 0}
                   onPress={row.onClear}
                   hitSlop={8}
-                  style={{ opacity: row.count === 0 ? 0.35 : 1 }}
+                  style={{ opacity: (row.disabled !== undefined ? row.disabled : row.count === 0) ? 0.35 : 1 }}
                 >
                   <Text
                     style={[
@@ -658,6 +678,22 @@ export function SettingsScreen() {
             ))}
           </View>
 
+          <Button
+            title={
+              catalogSource === DATA_SOURCE.CACHED && catalogCachedAt
+                ? `Refresh Offline Cache (${formatRelativeTime(catalogCachedAt)})`
+                : `Cache Bundled Catalog (Rev. ${formatDate(catalogMeta?.lastReviewed)})`
+            }
+            icon="refresh-outline"
+            variant="cream"
+            size="sm"
+            onPress={async () => {
+              await refreshCatalogCache();
+              Alert.alert('Offline cache updated', 'Bundled schemes snapshot saved locally on device.');
+            }}
+            fullWidth
+            style={{ marginBottom: spacing.sm }}
+          />
           <Button
             title="Share Data Summary"
             icon="share-outline"

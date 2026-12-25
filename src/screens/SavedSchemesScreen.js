@@ -14,6 +14,7 @@ import {
   Button,
   Card,
   CompareTray,
+  DataSourceBanner,
   EmptyState,
   FilterChips,
   SchemeCard,
@@ -187,29 +188,32 @@ export function SavedSchemesScreen({ navigation }) {
         }}
         ListHeaderComponent={
           savedSchemes.length > 0 ? (
-            <Card variant="cream" padding="sm" style={{ marginBottom: spacing.sm + 2 }}>
-              <View style={styles.headerRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
-                    {savedSchemes.length} bookmarked{' '}
-                    {savedSchemes.length === 1 ? 'scheme' : 'schemes'}
-                  </Text>
-                  <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
-                    {t.saved.storageNote}
-                  </Text>
+            <View style={{ marginBottom: spacing.sm + 2, gap: spacing.xs + 2 }}>
+              <Card variant="cream" padding="sm">
+                <View style={styles.headerRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                      {savedSchemes.length} bookmarked{' '}
+                      {savedSchemes.length === 1 ? 'scheme' : 'schemes'}
+                    </Text>
+                    <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
+                      {t.saved.storageNote}
+                    </Text>
+                  </View>
+                  <Pressable onPress={confirmClearAll} hitSlop={8}>
+                    <Text
+                      style={[
+                        typography.textVariants.caption,
+                        { color: colors.error, fontWeight: typography.weights.bold },
+                      ]}
+                    >
+                      {t.common.clearAll}
+                    </Text>
+                  </Pressable>
                 </View>
-                <Pressable onPress={confirmClearAll} hitSlop={8}>
-                  <Text
-                    style={[
-                      typography.textVariants.caption,
-                      { color: colors.error, fontWeight: typography.weights.bold },
-                    ]}
-                  >
-                    {t.common.clearAll}
-                  </Text>
-                </Pressable>
-              </View>
-            </Card>
+              </Card>
+              <DataSourceBanner />
+            </View>
           ) : null
         }
         renderItem={({ item }) => (

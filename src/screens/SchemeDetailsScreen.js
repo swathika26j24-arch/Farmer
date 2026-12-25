@@ -12,13 +12,13 @@ import {
   useSchemes,
   useTheme,
 } from '../hooks';
-import { getSchemeById } from '../services';
-import { formatDate, getDocumentChecklistStats, getDocumentStatus, DOC_STATUS } from '../utils';
+import { getSchemeById, DATA_SOURCE } from '../services';
+import { formatDate, formatRelativeTime, getDocumentChecklistStats, getDocumentStatus, DOC_STATUS } from '../utils';
 
 export function SchemeDetailsScreen({ navigation, route }) {
   const { schemeId } = route.params || {};
   const { colors, layout, radius, spacing, typography } = useTheme();
-  const { schemes, guideProgress } = useSchemes();
+  const { schemes, guideProgress, catalogSource, catalogCachedAt } = useSchemes();
   const { isSaved, toggleSaved } = useSavedSchemes();
   const { compareIds, maxCompare, toggleCompare } = useCompare();
   const { checkSingle } = useEligibility();
@@ -547,7 +547,7 @@ export function SchemeDetailsScreen({ navigation, route }) {
           <View style={styles.verifyMetaRow}>
             <View style={{ flex: 1 }}>
               <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
-                Review Date
+                Verification / Review Date
               </Text>
               <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
                 {formatDate(scheme.verificationDate || scheme.lastUpdated)}
@@ -561,6 +561,27 @@ export function SchemeDetailsScreen({ navigation, route }) {
                 {SCHEMES_DATASET_META.version}
               </Text>
             </View>
+          </View>
+
+          <View style={[styles.verifyMetaRow, { marginTop: spacing.xs + 4 }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
+                Data Source
+              </Text>
+              <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                {catalogSource === DATA_SOURCE.CACHED ? 'Cached Offline Snapshot' : 'Bundled App Dataset'}
+              </Text>
+            </View>
+            {catalogSource === DATA_SOURCE.CACHED && catalogCachedAt ? (
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.textVariants.caption, { color: colors.textMuted }]}>
+                  Cached Locally
+                </Text>
+                <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                  {formatRelativeTime(catalogCachedAt)}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <Text

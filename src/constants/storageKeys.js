@@ -6,4 +6,5 @@ export const STORAGE_KEYS = {
   HISTORY: '@kisora/v1/history',
   SETTINGS: '@kisora/v1/settings',
   REMINDERS: '@kisora/v1/reminders',
+  SCHEMES_CACHE: '@kisora/v1/schemes_cache',
 };

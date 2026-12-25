@@ -4,6 +4,7 @@ export { ScreenContainer } from './common/ScreenContainer';
 export { SearchBar } from './common/SearchBar';
 export { SectionHeader } from './common/SectionHeader';
 export { CompareTray } from './schemes/CompareTray';
+export { DataSourceBanner } from './schemes/DataSourceBanner';
 export { FilterChips } from './schemes/FilterChips';
 export { SchemeCard } from './schemes/SchemeCard';
 export { StatusBadge } from './schemes/StatusBadge';

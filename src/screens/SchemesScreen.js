@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   Card,
   CompareTray,
+  DataSourceBanner,
   EmptyState,
   FilterChips,
   SchemeCard,
@@ -374,24 +375,7 @@ export function SchemesScreen({ navigation, route }) {
         }}
         ListHeaderComponent={
           <View style={{ marginBottom: spacing.sm }}>
-            <Card
-              variant="cream"
-              padding="sm"
-              style={{ marginBottom: spacing.sm, backgroundColor: colors.secondaryLight }}
-            >
-              <View style={styles.noticeRow}>
-                <Ionicons name="information-circle-outline" size={16} color={colors.secondary} />
-                <Text
-                  style={[
-                    typography.textVariants.caption,
-                    { color: colors.textSecondary, flex: 1 },
-                  ]}
-                >
-                  {SCHEMES_DATASET_META.dataLabel} · Reviewed{' '}
-                  {formatDate(SCHEMES_DATASET_META.lastReviewed)} — verify details on official portals.
-                </Text>
-              </View>
-            </Card>
+            <DataSourceBanner showRefresh style={{ marginBottom: spacing.sm }} />
 
             <View style={styles.metaRow}>
               <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>

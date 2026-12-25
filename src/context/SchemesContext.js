@@ -2,9 +2,14 @@ import { createContext, useCallback, useEffect, useMemo, useState } from 'react'
 import { STORAGE_KEYS } from '../constants';
 import {
   addBookmarkId,
+  cacheSchemesSnapshot,
+  clearSchemesCache,
+  DATA_SOURCE,
+  getDatasetMeta,
   getLocalSchemes,
   loadBookmarks,
   loadComparisonIds,
+  loadOfflineSchemesCatalog,
   MAX_COMPARE_SCHEMES,
   readStorageJSON,
   removeBookmarkId,
@@ -21,7 +26,14 @@ export const MAX_COMPARE = MAX_COMPARE_SCHEMES;
 export const SchemesContext = createContext(null);
 
 export function SchemesProvider({ children }) {
-  const schemes = useMemo(() => getLocalSchemes(), []);
+  const initialSchemes = useMemo(() => getLocalSchemes(), []);
+  const initialMeta = useMemo(() => getDatasetMeta(), []);
+
+  const [schemes, setSchemes] = useState(initialSchemes);
+  const [catalogMeta, setCatalogMeta] = useState(initialMeta);
+  const [catalogSource, setCatalogSource] = useState(DATA_SOURCE.BUNDLED);
+  const [catalogCachedAt, setCatalogCachedAt] = useState(null);
+
   const validSchemeIds = useMemo(() => new Set(schemes.map((s) => s.id)), [schemes]);
   const [savedIds, setSavedIds] = useState([]);
   const [compareIds, setCompareIds] = useState([]);
@@ -30,22 +42,31 @@ export function SchemesProvider({ children }) {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([
-      loadBookmarks(validSchemeIds),
-      loadComparisonIds(validSchemeIds),
-      readStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, {}),
-    ]).then(([saved, compare, progress]) => {
-      if (mounted) {
+    loadOfflineSchemesCatalog().then((catalog) => {
+      if (!mounted) return;
+      const validIds = new Set(catalog.schemes.map((s) => s.id));
+      setSchemes(catalog.schemes);
+      setCatalogMeta(catalog.meta);
+      setCatalogSource(catalog.source);
+      setCatalogCachedAt(catalog.cachedAt);
+
+      Promise.all([
+        loadBookmarks(validIds),
+        loadComparisonIds(validIds),
+        readStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, {}),
+      ]).then(([saved, compare, progress]) => {
+        if (!mounted) return;
         setSavedIds(saved);
         setCompareIds(compare);
         setGuideProgress(progress && typeof progress === 'object' ? progress : {});
         setHydrated(true);
-      }
+      });
     });
+
     return () => {
       mounted = false;
     };
-  }, [validSchemeIds]);
+  }, []);
 
   useEffect(() => {
     if (hydrated) saveBookmarks(savedIds);
@@ -58,6 +79,30 @@ export function SchemesProvider({ children }) {
   useEffect(() => {
     if (hydrated) writeStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, guideProgress);
   }, [guideProgress, hydrated]);
+
+  const refreshCatalogCache = useCallback(async () => {
+    const freshSchemes = getLocalSchemes();
+    const freshMeta = getDatasetMeta();
+    const snapshot = await cacheSchemesSnapshot(freshSchemes, freshMeta);
+    setSchemes(freshSchemes);
+    setCatalogMeta(freshMeta);
+    if (snapshot) {
+      setCatalogSource(DATA_SOURCE.CACHED);
+      setCatalogCachedAt(snapshot.cachedAt);
+    } else {
+      setCatalogSource(DATA_SOURCE.BUNDLED);
+      setCatalogCachedAt(null);
+    }
+    return snapshot;
+  }, []);
+
+  const clearCatalogCache = useCallback(async () => {
+    await clearSchemesCache();
+    setSchemes(getLocalSchemes());
+    setCatalogMeta(getDatasetMeta());
+    setCatalogSource(DATA_SOURCE.BUNDLED);
+    setCatalogCachedAt(null);
+  }, []);
 
   const saveScheme = useCallback(
     (schemeId) => {
@@ -138,44 +183,41 @@ export function SchemesProvider({ children }) {
     });
   }, []);
 
-  const toggleDocumentCheck = useCallback(
-    (schemeId, docId) => {
-      setGuideProgress((prev) => {
-        const current = prev[schemeId] || {
-          checkedDocumentIds: [],
-          documentStatuses: {},
-          completedSteps: [],
-          note: '',
-        };
-        const currentStatus =
-          current.documentStatuses?.[docId] ||
-          (current.checkedDocumentIds?.includes(docId) ? 'prepared' : 'pending');
-        const nextStatus = currentStatus === 'prepared' ? 'pending' : 'prepared';
-        const nextStatuses = {
-          ...(current.documentStatuses || {}),
-          [docId]: nextStatus,
-        };
-        const prevChecked = Array.isArray(current.checkedDocumentIds)
-          ? current.checkedDocumentIds
-          : [];
-        const checkedDocumentIds =
-          nextStatus === 'prepared'
-            ? [...new Set([...prevChecked, docId])]
-            : prevChecked.filter((id) => id !== docId);
+  const toggleDocumentCheck = useCallback((schemeId, docId) => {
+    setGuideProgress((prev) => {
+      const current = prev[schemeId] || {
+        checkedDocumentIds: [],
+        documentStatuses: {},
+        completedSteps: [],
+        note: '',
+      };
+      const currentStatus =
+        current.documentStatuses?.[docId] ||
+        (current.checkedDocumentIds?.includes(docId) ? 'prepared' : 'pending');
+      const nextStatus = currentStatus === 'prepared' ? 'pending' : 'prepared';
+      const nextStatuses = {
+        ...(current.documentStatuses || {}),
+        [docId]: nextStatus,
+      };
+      const prevChecked = Array.isArray(current.checkedDocumentIds)
+        ? current.checkedDocumentIds
+        : [];
+      const checkedDocumentIds =
+        nextStatus === 'prepared'
+          ? [...new Set([...prevChecked, docId])]
+          : prevChecked.filter((id) => id !== docId);
 
-        return {
-          ...prev,
-          [schemeId]: {
-            ...current,
-            documentStatuses: nextStatuses,
-            checkedDocumentIds,
-            updatedAt: new Date().toISOString(),
-          },
-        };
-      });
-    },
-    []
-  );
+      return {
+        ...prev,
+        [schemeId]: {
+          ...current,
+          documentStatuses: nextStatuses,
+          checkedDocumentIds,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }, []);
 
   const toggleStepComplete = useCallback((schemeId, stepNumber) => {
     setGuideProgress((prev) => {
@@ -221,15 +263,24 @@ export function SchemesProvider({ children }) {
     setSavedIds([]);
     setCompareIds([]);
     setGuideProgress({});
+    setCatalogSource(DATA_SOURCE.BUNDLED);
+    setCatalogCachedAt(null);
+    setSchemes(getLocalSchemes());
+    setCatalogMeta(getDatasetMeta());
   }, []);
 
   const value = useMemo(
     () => ({
       schemes,
+      catalogMeta,
+      catalogSource,
+      catalogCachedAt,
       savedIds,
       compareIds,
       guideProgress,
       maxCompare: MAX_COMPARE,
+      refreshCatalogCache,
+      clearCatalogCache,
       toggleSaved,
       saveScheme,
       removeSaved,
@@ -249,9 +300,14 @@ export function SchemesProvider({ children }) {
     }),
     [
       schemes,
+      catalogMeta,
+      catalogSource,
+      catalogCachedAt,
       savedIds,
       compareIds,
       guideProgress,
+      refreshCatalogCache,
+      clearCatalogCache,
       toggleSaved,
       saveScheme,
       removeSaved,

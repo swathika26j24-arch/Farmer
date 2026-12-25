@@ -42,11 +42,15 @@ export {
   scheduleLocalReminder,
 } from './notificationService';
 export {
+  cacheSchemesSnapshot,
+  clearSchemesCache,
+  DATA_SOURCE,
   filterSchemes,
   getDatasetMeta,
   getLocalSchemes,
   getSchemeById,
   getSchemesByIds,
+  loadOfflineSchemesCatalog,
 } from './schemeService';
 export { getSchemeSearchScore, normalizeQuery, searchSchemes } from './searchService';
 export {
