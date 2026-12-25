@@ -1,6 +1,12 @@
 export { SCHEMES, SCHEMES_DATASET_META } from './schemes';
 export { FAQS, GLOSSARY } from './faqs';
 export {
+  NON_GOV_DISCLAIMER,
+  OFFICIAL_RESOURCES,
+  PRIVACY_POINTS,
+  QUICK_HELP_GUIDES,
+} from './resources';
+export {
   BENEFIT_TYPES,
   CROP_OPTIONS,
   FARMER_CATEGORIES,

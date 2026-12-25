@@ -43,6 +43,7 @@ export const en = {
     history: 'History',
     settings: 'Settings',
     help: 'Help & FAQs',
+    about: 'About & Privacy',
   },
   onboarding: {
     languageBadge: 'Step 1 of 4',

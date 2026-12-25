@@ -1,3 +1,4 @@
+export { AboutScreen } from './AboutScreen';
 export { ApplicationGuideScreen } from './ApplicationGuideScreen';
 export { CompareScreen } from './CompareScreen';
 export { EligibilityScreen } from './EligibilityScreen';

@@ -107,6 +107,12 @@ export function ProfileScreen({ navigation }) {
       icon: 'help-circle-outline',
       onPress: () => navigation.navigate(ROUTES.HELP),
     },
+    {
+      title: t.headers.about,
+      subtitle: 'Privacy & non-government disclaimer',
+      icon: 'information-circle-outline',
+      onPress: () => navigation.navigate(ROUTES.ABOUT),
+    },
   ];
 
   return (

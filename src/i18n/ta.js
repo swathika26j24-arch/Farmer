@@ -43,6 +43,7 @@ export const ta = {
     history: 'வரலாறு',
     settings: 'அமைப்புகள்',
     help: 'உதவி & கேள்விகள்',
+    about: 'பற்றி & தனியுரிமை',
   },
   onboarding: {
     languageBadge: 'படி 1 / 4',

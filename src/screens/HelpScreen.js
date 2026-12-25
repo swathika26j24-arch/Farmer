@@ -1,14 +1,28 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { EmptyState, ScreenContainer, SearchBar } from '../components';
-import { APP_CONFIG } from '../constants';
-import { FAQS, GLOSSARY } from '../data';
-import { useSettings } from '../hooks';
-import { radius, spacing, typography } from '../theme';
+import { Button, Card, EmptyState, ScreenContainer, SearchBar, StatusBadge } from '../components';
+import {
+  FAQS,
+  GLOSSARY,
+  NON_GOV_DISCLAIMER,
+  OFFICIAL_RESOURCES,
+  QUICK_HELP_GUIDES,
+} from '../data';
+import { useTheme } from '../hooks';
+import { AboutContent } from './AboutScreen';
 
-export function HelpScreen({ route }) {
-  const { themeColors } = useSettings();
+const TABS = [
+  { id: 'help', label: 'Help & Links', icon: 'book-outline' },
+  { id: 'faq', label: 'FAQ', icon: 'help-circle-outline' },
+  { id: 'about', label: 'About', icon: 'information-circle-outline' },
+];
+
+export function HelpScreen({ navigation, route }) {
+  const { colors, layout, radius, spacing, typography } = useTheme();
+  const [activeTab, setActiveTab] = useState(
+    route.params?.initialTab || (route.params?.topicId ? 'faq' : 'help')
+  );
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState(() => {
     const match = route.params?.topicId
@@ -25,170 +39,374 @@ export function HelpScreen({ route }) {
     );
   }, [query]);
 
+  const openUrl = async (url) => {
+    try {
+      const ok = await Linking.canOpenURL(url);
+      if (ok) await Linking.openURL(url);
+      else Alert.alert('Official Portal URL', url);
+    } catch {
+      Alert.alert('Unable to open link', url);
+    }
+  };
+
+  const callNumber = async (phone) => {
+    const tel = `tel:${phone.replace(/[^0-9+]/g, '')}`;
+    try {
+      const ok = await Linking.canOpenURL(tel);
+      if (ok) await Linking.openURL(tel);
+      else Alert.alert('Helpline Number', phone);
+    } catch {
+      Alert.alert('Helpline Number', phone);
+    }
+  };
+
   return (
     <ScreenContainer padded={false}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <SearchBar
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search help topics & FAQs..."
-        />
+      {/* Segmented Tabs: Help / FAQ / About */}
+      <View
+        style={{
+          paddingHorizontal: layout.screenPadding,
+          paddingTop: spacing.sm,
+          paddingBottom: spacing.xs + 2,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.border,
+          backgroundColor: colors.background,
+        }}
+      >
+        <View
+          style={[
+            styles.tabBar,
+            {
+              backgroundColor: colors.creamDeep,
+              borderColor: colors.border,
+              borderRadius: radius.md,
+            },
+          ]}
+        >
+          {TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <Pressable
+                key={tab.id}
+                onPress={() => setActiveTab(tab.id)}
+                style={[
+                  styles.tabBtn,
+                  {
+                    backgroundColor: active ? colors.surface : 'transparent',
+                    borderRadius: radius.sm,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={tab.icon}
+                  size={15}
+                  color={active ? colors.primary : colors.textMuted}
+                />
+                <Text
+                  style={{
+                    fontSize: typography.sizes.xs,
+                    fontWeight: active ? typography.weights.bold : typography.weights.medium,
+                    color: active ? colors.primary : colors.textSecondary,
+                  }}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
 
-        <Text style={[styles.sectionTitle, { color: themeColors.text }]}>
-          Frequently Asked Questions
-        </Text>
+      <ScrollView
+        contentContainerStyle={{
+          padding: layout.screenPadding,
+          paddingBottom: spacing.xxl,
+        }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {activeTab === 'help' ? (
+          <>
+            {/* Quick Non-Gov Banner */}
+            <Card
+              variant="cream"
+              padding="sm"
+              style={{
+                backgroundColor: colors.secondaryLight,
+                borderColor: colors.borderStrong,
+                marginBottom: spacing.md,
+              }}
+            >
+              <View style={styles.bannerRow}>
+                <Ionicons name="shield-outline" size={18} color={colors.secondary} />
+                <Text style={[typography.textVariants.caption, { color: colors.text, flex: 1, lineHeight: 18 }]}>
+                  {NON_GOV_DISCLAIMER}
+                </Text>
+              </View>
+            </Card>
 
-        {filteredFaqs.length === 0 ? (
-          <EmptyState
-            icon="help-circle-outline"
-            title="No help articles found"
-            message="Try searching with a different keyword like offline, documents, or compare."
-          />
-        ) : (
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: themeColors.surface, borderColor: themeColors.border },
-            ]}
-          >
-            {filteredFaqs.map((faq, idx) => {
-              const open = expandedId === faq.id;
-              return (
-                <Pressable
-                  key={faq.id}
-                  onPress={() => setExpandedId(open ? null : faq.id)}
+            {/* Quick Start Guide */}
+            <Text style={[typography.textVariants.heading, { color: colors.text, marginBottom: spacing.sm }]}>
+              How to Use Kisora
+            </Text>
+            <Card variant="elevated" padding="none" style={{ marginBottom: spacing.md }}>
+              {QUICK_HELP_GUIDES.map((guide, idx) => (
+                <View
+                  key={guide.step}
                   style={[
-                    styles.faqRow,
-                    idx < filteredFaqs.length - 1 && {
+                    styles.guideRow,
+                    idx < QUICK_HELP_GUIDES.length - 1 && {
                       borderBottomWidth: StyleSheet.hairlineWidth,
-                      borderBottomColor: themeColors.border,
+                      borderBottomColor: colors.border,
                     },
                   ]}
                 >
-                  <View style={styles.faqHeader}>
-                    <Text style={[styles.faqQuestion, { color: themeColors.text }]}>
-                      {faq.question}
-                    </Text>
-                    <Ionicons
-                      name={open ? 'chevron-up' : 'chevron-down'}
-                      size={18}
-                      color={themeColors.textMuted}
-                    />
+                  <View
+                    style={[
+                      styles.guideIcon,
+                      { backgroundColor: colors.primaryLight, borderRadius: radius.md },
+                    ]}
+                  >
+                    <Ionicons name={guide.icon} size={18} color={colors.primary} />
                   </View>
-                  {open ? (
-                    <Text style={[styles.faqAnswer, { color: themeColors.textSecondary }]}>
-                      {faq.answer}
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                      {guide.step}. {guide.title}
                     </Text>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
+                    <Text
+                      style={[
+                        typography.textVariants.caption,
+                        { color: colors.textSecondary, marginTop: 2, lineHeight: 18 },
+                      ]}
+                    >
+                      {guide.description}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
 
-        <Text style={[styles.sectionTitle, { color: themeColors.text }]}>Glossary</Text>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: themeColors.surface, borderColor: themeColors.border },
-          ]}
-        >
-          {GLOSSARY.map((item, idx) => (
-            <View
-              key={item.term}
+            {/* Verified Official Resources */}
+            <Text style={[typography.textVariants.heading, { color: colors.text, marginBottom: spacing.xs }]}>
+              Official Government Resources
+            </Text>
+            <Text
               style={[
-                styles.glossaryRow,
-                idx < GLOSSARY.length - 1 && {
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                  borderBottomColor: themeColors.border,
-                },
+                typography.textVariants.caption,
+                { color: colors.textSecondary, marginBottom: spacing.sm },
               ]}
             >
-              <Text style={[styles.term, { color: themeColors.primary }]}>{item.term}</Text>
-              <Text style={[styles.definition, { color: themeColors.textSecondary }]}>
-                {item.definition}
-              </Text>
-            </View>
-          ))}
-        </View>
+              Direct links to primary .gov.in / .nic.in portals and public farmer helplines.
+            </Text>
 
-        <View
-          style={[
-            styles.infoCard,
-            { backgroundColor: themeColors.primaryLight, borderColor: themeColors.border },
-          ]}
-        >
-          <Ionicons name="information-circle-outline" size={20} color={themeColors.primary} />
-          <Text style={[styles.infoText, { color: themeColors.text }]}>
-            {APP_CONFIG.name} v{APP_CONFIG.version} is an independent guidance app. Always verify
-            deadlines and official rules at government portals or your nearest CSC / Agriculture
-            Extension Office.
-          </Text>
-        </View>
+            <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
+              {OFFICIAL_RESOURCES.map((res) => (
+                <Card key={res.id} variant="elevated" padding="sm">
+                  <View style={styles.resTop}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                        {res.name}
+                      </Text>
+                      <Text
+                        style={[
+                          typography.textVariants.caption,
+                          { color: colors.textSecondary, marginTop: 2 },
+                        ]}
+                      >
+                        {res.description}
+                      </Text>
+                    </View>
+                    <StatusBadge label={res.verifiedLabel} tone="success" />
+                  </View>
+
+                  <View style={[styles.resActions, { marginTop: spacing.sm }]}>
+                    {res.url ? (
+                      <Button
+                        title="Open Portal"
+                        icon="open-outline"
+                        variant="outline"
+                        size="sm"
+                        onPress={() => openUrl(res.url)}
+                        style={{ flex: 1 }}
+                      />
+                    ) : null}
+                    {res.phone ? (
+                      <Button
+                        title={`Call ${res.phone}`}
+                        icon="call-outline"
+                        variant="cream"
+                        size="sm"
+                        onPress={() => callNumber(res.phone)}
+                        style={{ flex: 1 }}
+                      />
+                    ) : null}
+                  </View>
+                </Card>
+              ))}
+            </View>
+
+            {/* Glossary */}
+            <Text style={[typography.textVariants.heading, { color: colors.text, marginBottom: spacing.sm }]}>
+              Farmer Glossary
+            </Text>
+            <Card variant="elevated" padding="none">
+              {GLOSSARY.map((item, idx) => (
+                <View
+                  key={item.term}
+                  style={[
+                    styles.glossaryRow,
+                    idx < GLOSSARY.length - 1 && {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[typography.textVariants.bodyStrong, { color: colors.primary }]}>
+                    {item.term}
+                  </Text>
+                  <Text
+                    style={[
+                      typography.textVariants.caption,
+                      { color: colors.textSecondary, marginTop: 2, lineHeight: 18 },
+                    ]}
+                  >
+                    {item.definition}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          </>
+        ) : null}
+
+        {activeTab === 'faq' ? (
+          <>
+            <SearchBar
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search frequently asked questions..."
+            />
+
+            <Text
+              style={[
+                typography.textVariants.heading,
+                { color: colors.text, marginTop: spacing.md, marginBottom: spacing.sm },
+              ]}
+            >
+              Frequently Asked Questions
+            </Text>
+
+            {filteredFaqs.length === 0 ? (
+              <EmptyState
+                icon="help-circle-outline"
+                title="No FAQs found"
+                message="Try searching for offline, compare, documents, privacy, or eligibility."
+                actionLabel="Clear Search"
+                onAction={() => setQuery('')}
+              />
+            ) : (
+              <Card variant="elevated" padding="none">
+                {filteredFaqs.map((faq, idx) => {
+                  const open = expandedId === faq.id;
+                  return (
+                    <Pressable
+                      key={faq.id}
+                      onPress={() => setExpandedId(open ? null : faq.id)}
+                      style={[
+                        styles.faqRow,
+                        idx < filteredFaqs.length - 1 && {
+                          borderBottomWidth: StyleSheet.hairlineWidth,
+                          borderBottomColor: colors.border,
+                        },
+                      ]}
+                    >
+                      <View style={styles.faqHeader}>
+                        <Text style={[typography.textVariants.bodyStrong, { color: colors.text, flex: 1 }]}>
+                          {faq.question}
+                        </Text>
+                        <Ionicons
+                          name={open ? 'chevron-up' : 'chevron-down'}
+                          size={18}
+                          color={colors.textMuted}
+                        />
+                      </View>
+                      {open ? (
+                        <Text
+                          style={[
+                            typography.textVariants.body,
+                            { color: colors.textSecondary, marginTop: spacing.sm, lineHeight: 21 },
+                          ]}
+                        >
+                          {faq.answer}
+                        </Text>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </Card>
+            )}
+          </>
+        ) : null}
+
+        {activeTab === 'about' ? (
+          <AboutContent navigation={navigation} showHelpButton={false} />
+        ) : null}
       </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: spacing.md,
-    paddingBottom: spacing.xl,
-  },
-  sectionTitle: {
-    fontSize: typography.sizes.md,
-    fontWeight: typography.weights.bold,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  card: {
-    borderRadius: radius.lg,
+  tabBar: {
+    flexDirection: 'row',
+    padding: 3,
     borderWidth: 1,
-    overflow: 'hidden',
+    gap: 4,
+  },
+  tabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    gap: 5,
+  },
+  bannerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  guideRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 14,
+  },
+  guideIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  resActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  glossaryRow: {
+    padding: 14,
   },
   faqRow: {
-    padding: spacing.md,
+    padding: 14,
   },
   faqHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  faqQuestion: {
-    flex: 1,
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-  },
-  faqAnswer: {
-    fontSize: typography.sizes.sm,
-    lineHeight: 20,
-    marginTop: spacing.sm,
-  },
-  glossaryRow: {
-    padding: spacing.md,
-  },
-  term: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.bold,
-    marginBottom: 2,
-  },
-  definition: {
-    fontSize: typography.sizes.xs,
-    lineHeight: 18,
-  },
-  infoCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    marginTop: spacing.md,
-  },
-  infoText: {
-    flex: 1,
-    fontSize: typography.sizes.xs,
-    lineHeight: 18,
+    gap: 8,
   },
 });

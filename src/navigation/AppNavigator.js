@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ROUTES } from '../constants';
 import { useSettings, useTranslation } from '../hooks';
 import {
+  AboutScreen,
   ApplicationGuideScreen,
   CompareScreen,
   EligibilityScreen,
@@ -105,6 +106,11 @@ export function AppNavigator() {
             name={ROUTES.HELP}
             component={HelpScreen}
             options={{ title: t.headers.help }}
+          />
+          <Stack.Screen
+            name={ROUTES.ABOUT}
+            component={AboutScreen}
+            options={{ title: t.headers.about }}
           />
         </Stack.Navigator>
       </NavigationContainer>
