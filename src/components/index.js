@@ -1,5 +1,4 @@
 export { EmptyState } from './common/EmptyState';
-export { PrimaryButton } from './common/PrimaryButton';
 export { ScreenContainer } from './common/ScreenContainer';
 export { SearchBar } from './common/SearchBar';
 export { SectionHeader } from './common/SectionHeader';

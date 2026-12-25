@@ -1,4 +1,3 @@
-export { useAppContext } from './useAppContext';
 export { useCompare } from './useCompare';
 export { useEligibility } from './useEligibility';
 export { useHistory } from './useHistory';

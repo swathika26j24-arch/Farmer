@@ -1,22 +1,39 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useSettings } from '../../hooks';
-import { spacing, typography } from '../../theme';
-import { PrimaryButton } from './PrimaryButton';
+import { useTheme } from '../../hooks';
+import { Button } from '../ui/Button';
 
 export function EmptyState({ icon = 'leaf-outline', title, message, actionLabel, onAction }) {
-  const { themeColors } = useSettings();
+  const { colors, spacing, typography } = useTheme();
   return (
-    <View style={styles.container}>
-      <View style={[styles.iconCircle, { backgroundColor: themeColors.primaryLight }]}>
-        <Ionicons name={icon} size={32} color={themeColors.primary} />
+    <View style={[styles.container, { padding: spacing.xl }]}>
+      <View style={[styles.iconCircle, { backgroundColor: colors.primaryLight, marginBottom: spacing.md }]}>
+        <Ionicons name={icon} size={32} color={colors.primary} />
       </View>
-      <Text style={[styles.title, { color: themeColors.text }]}>{title}</Text>
+      <Text
+        style={[
+          typography.textVariants.heading,
+          { color: colors.text, textAlign: 'center', marginBottom: spacing.xs },
+        ]}
+      >
+        {title}
+      </Text>
       {message ? (
-        <Text style={[styles.message, { color: themeColors.textSecondary }]}>{message}</Text>
+        <Text
+          style={[
+            typography.textVariants.body,
+            { color: colors.textSecondary, textAlign: 'center', maxWidth: 280 },
+          ]}
+        >
+          {message}
+        </Text>
       ) : null}
       {actionLabel && onAction ? (
-        <PrimaryButton title={actionLabel} onPress={onAction} style={styles.button} />
+        <Button
+          title={actionLabel}
+          onPress={onAction}
+          style={{ marginTop: spacing.md, minWidth: 160 }}
+        />
       ) : null}
     </View>
   );
@@ -26,7 +43,6 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: spacing.xl,
   },
   iconCircle: {
     width: 68,
@@ -34,22 +50,5 @@ const styles = StyleSheet.create({
     borderRadius: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  title: {
-    fontSize: typography.sizes.lg,
-    fontWeight: typography.weights.bold,
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-  message: {
-    fontSize: typography.sizes.sm,
-    textAlign: 'center',
-    lineHeight: 20,
-    maxWidth: 280,
-  },
-  button: {
-    marginTop: spacing.md,
-    minWidth: 160,
   },
 });
