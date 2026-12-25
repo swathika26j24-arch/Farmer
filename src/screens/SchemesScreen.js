@@ -16,12 +16,10 @@ import {
   BENEFIT_TYPES,
   SCHEME_CATEGORIES,
   SCHEME_LEVELS,
-  SCHEMES_DATASET_META,
   STATE_FILTER_OPTIONS,
 } from '../data';
 import { useCompare, useEligibility, useSavedSchemes, useSchemes, useTheme, useTranslation } from '../hooks';
 import { countActiveFilters, filterSchemes, getCategoryCounts, sortSchemes } from '../services';
-import { formatDate } from '../utils';
 
 const SORT_OPTIONS = [
   { id: 'match', label: 'Best Match' },

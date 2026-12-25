@@ -4,9 +4,9 @@ export {
   getDocumentChecklistStats,
   getDocumentStatus,
 } from './checklist';
-export { formatDate } from './helpers';
 export {
   formatCurrencyINR,
+  formatDate,
   formatLandSize,
   formatRelativeTime,
 } from './formatters';

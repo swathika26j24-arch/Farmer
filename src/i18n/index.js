@@ -1,5 +1,5 @@
-import { en } from './en';
-import { ta } from './ta';
+import { en } from './en.js';
+import { ta } from './ta.js';
 
 export const TRANSLATIONS = {
   en,
