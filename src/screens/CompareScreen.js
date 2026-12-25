@@ -5,7 +5,7 @@ import { Button, Card, EmptyState, ScreenContainer, StatusBadge } from '../compo
 import { ROUTES } from '../constants';
 import { BENEFIT_TYPES } from '../data';
 import { useCompare, useEligibility, useHistory, useSchemes, useTheme } from '../hooks';
-import { getEligibilityMeta } from '../services';
+import { getEligibilityMeta, hasFieldDifferences } from '../services';
 import { formatDate } from '../utils';
 
 export function CompareScreen({ navigation, route }) {
@@ -384,8 +384,7 @@ export function CompareScreen({ navigation, route }) {
 
             {/* Matrix Rows */}
             {comparisonSections.map((section) => {
-              const isDifferent =
-                selectedSchemes.length > 1 && new Set(section.diffKey).size > 1;
+              const isDifferent = hasFieldDifferences(section.diffKey);
               const rowBg =
                 highlightDiff && isDifferent ? colors.secondaryLight : colors.surface;
               return (

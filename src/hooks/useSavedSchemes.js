@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { resolveBookmarkedSchemes } from '../services';
 import { useSchemes } from './useSchemes';
 
 export function useSavedSchemes() {
@@ -15,7 +16,7 @@ export function useSavedSchemes() {
   } = useSchemes();
 
   const savedSchemes = useMemo(
-    () => savedIds.map((id) => schemes.find((s) => s.id === id)).filter(Boolean),
+    () => resolveBookmarkedSchemes(schemes, savedIds),
     [schemes, savedIds]
   );
 

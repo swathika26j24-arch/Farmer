@@ -19,7 +19,7 @@ import {
   STATE_FILTER_OPTIONS,
 } from '../data';
 import { useCompare, useEligibility, useSavedSchemes, useSchemes, useTheme, useTranslation } from '../hooks';
-import { countActiveFilters, filterSchemes } from '../services';
+import { countActiveFilters, filterSchemes, getCategoryCounts, sortSchemes } from '../services';
 import { formatDate } from '../utils';
 
 const SORT_OPTIONS = [
@@ -27,8 +27,6 @@ const SORT_OPTIONS = [
   { id: 'title', label: 'A–Z' },
   { id: 'recent', label: 'Reviewed' },
 ];
-
-const ELIG_RANK = { eligible: 0, partial: 1, not_eligible: 2 };
 
 export function SchemesScreen({ navigation, route }) {
   const { colors, layout, radius, spacing, typography } = useTheme();
@@ -60,15 +58,10 @@ export function SchemesScreen({ navigation, route }) {
     [evaluations]
   );
 
-  const categoryOptions = useMemo(() => {
-    return SCHEME_CATEGORIES.map((cat) => {
-      const count =
-        cat.id === 'all'
-          ? schemes.length
-          : schemes.filter((s) => s.category === cat.id).length;
-      return { ...cat, count };
-    });
-  }, [schemes]);
+  const categoryOptions = useMemo(
+    () => getCategoryCounts(schemes, SCHEME_CATEGORIES),
+    [schemes]
+  );
 
   const filtered = useMemo(() => {
     const base = filterSchemes(schemes, {
@@ -78,19 +71,7 @@ export function SchemesScreen({ navigation, route }) {
       state: stateFilter,
       benefitType,
     });
-    return [...base].sort((a, b) => {
-      if (sortBy === 'title') {
-        return a.title.localeCompare(b.title);
-      }
-      if (sortBy === 'recent') {
-        const da = a.verificationDate || a.lastUpdated || '';
-        const db = b.verificationDate || b.lastUpdated || '';
-        return db.localeCompare(da);
-      }
-      const ra = ELIG_RANK[statusById[a.id]] ?? 1;
-      const rb = ELIG_RANK[statusById[b.id]] ?? 1;
-      return ra !== rb ? ra - rb : a.title.localeCompare(b.title);
-    });
+    return sortSchemes(base, sortBy, statusById);
   }, [schemes, query, category, level, stateFilter, benefitType, sortBy, statusById]);
 
   const drawerFilterCount = useMemo(() => {

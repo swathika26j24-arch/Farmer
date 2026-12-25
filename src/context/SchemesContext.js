@@ -1,8 +1,22 @@
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import { STORAGE_KEYS } from '../constants';
-import { getLocalSchemes, readStorageJSON, writeStorageJSON } from '../services';
+import {
+  addBookmarkId,
+  getLocalSchemes,
+  loadBookmarks,
+  loadComparisonIds,
+  MAX_COMPARE_SCHEMES,
+  readStorageJSON,
+  removeBookmarkId,
+  removeComparisonId,
+  saveBookmarks,
+  saveComparisonIds,
+  toggleBookmarkId,
+  toggleComparisonId,
+  writeStorageJSON,
+} from '../services';
 
-export const MAX_COMPARE = 4;
+export const MAX_COMPARE = MAX_COMPARE_SCHEMES;
 
 export const SchemesContext = createContext(null);
 
@@ -14,24 +28,16 @@ export function SchemesProvider({ children }) {
   const [guideProgress, setGuideProgress] = useState({});
   const [hydrated, setHydrated] = useState(false);
 
-  const normalizeIds = useCallback(
-    (raw) => {
-      if (!Array.isArray(raw)) return [];
-      return [...new Set(raw.filter((id) => typeof id === 'string' && validSchemeIds.has(id)))];
-    },
-    [validSchemeIds]
-  );
-
   useEffect(() => {
     let mounted = true;
     Promise.all([
-      readStorageJSON(STORAGE_KEYS.SAVED_IDS, []),
-      readStorageJSON(STORAGE_KEYS.COMPARE_IDS, []),
+      loadBookmarks(validSchemeIds),
+      loadComparisonIds(validSchemeIds),
       readStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, {}),
     ]).then(([saved, compare, progress]) => {
       if (mounted) {
-        setSavedIds(normalizeIds(saved));
-        setCompareIds(normalizeIds(compare).slice(0, MAX_COMPARE));
+        setSavedIds(saved);
+        setCompareIds(compare);
         setGuideProgress(progress && typeof progress === 'object' ? progress : {});
         setHydrated(true);
       }
@@ -39,27 +45,29 @@ export function SchemesProvider({ children }) {
     return () => {
       mounted = false;
     };
-  }, [normalizeIds]);
+  }, [validSchemeIds]);
 
   useEffect(() => {
-    if (hydrated) writeStorageJSON(STORAGE_KEYS.SAVED_IDS, savedIds);
+    if (hydrated) saveBookmarks(savedIds);
   }, [savedIds, hydrated]);
 
   useEffect(() => {
-    if (hydrated) writeStorageJSON(STORAGE_KEYS.COMPARE_IDS, compareIds);
+    if (hydrated) saveComparisonIds(compareIds);
   }, [compareIds, hydrated]);
 
   useEffect(() => {
     if (hydrated) writeStorageJSON(STORAGE_KEYS.GUIDE_PROGRESS, guideProgress);
   }, [guideProgress, hydrated]);
 
-  const saveScheme = useCallback((schemeId) => {
-    if (!validSchemeIds.has(schemeId)) return;
-    setSavedIds((prev) => (prev.includes(schemeId) ? prev : [schemeId, ...prev]));
-  }, [validSchemeIds]);
+  const saveScheme = useCallback(
+    (schemeId) => {
+      setSavedIds((prev) => addBookmarkId(prev, schemeId, validSchemeIds));
+    },
+    [validSchemeIds]
+  );
 
   const removeSaved = useCallback((schemeId) => {
-    setSavedIds((prev) => prev.filter((id) => id !== schemeId));
+    setSavedIds((prev) => removeBookmarkId(prev, schemeId));
   }, []);
 
   const clearSaved = useCallback(() => {
@@ -67,37 +75,31 @@ export function SchemesProvider({ children }) {
   }, []);
 
   const reloadSavedFromStorage = useCallback(async () => {
-    const stored = await readStorageJSON(STORAGE_KEYS.SAVED_IDS, []);
-    setSavedIds(normalizeIds(stored));
-  }, [normalizeIds]);
-
-  const toggleSaved = useCallback((schemeId) => {
-    setSavedIds((prev) => {
-      if (prev.includes(schemeId)) return prev.filter((id) => id !== schemeId);
-      return validSchemeIds.has(schemeId) ? [schemeId, ...prev] : prev;
-    });
+    const stored = await loadBookmarks(validSchemeIds);
+    setSavedIds(stored);
   }, [validSchemeIds]);
+
+  const toggleSaved = useCallback(
+    (schemeId) => {
+      setSavedIds((prev) => toggleBookmarkId(prev, schemeId, validSchemeIds));
+    },
+    [validSchemeIds]
+  );
 
   const isSaved = useCallback((schemeId) => savedIds.includes(schemeId), [savedIds]);
 
   const toggleCompare = useCallback((schemeId) => {
     let status = 'added';
     setCompareIds((prev) => {
-      if (prev.includes(schemeId)) {
-        status = 'removed';
-        return prev.filter((id) => id !== schemeId);
-      }
-      if (prev.length >= MAX_COMPARE) {
-        status = 'full';
-        return prev;
-      }
-      return [...prev, schemeId];
+      const res = toggleComparisonId(prev, schemeId, MAX_COMPARE);
+      status = res.status;
+      return res.ids;
     });
     return status;
   }, []);
 
   const removeCompare = useCallback((schemeId) => {
-    setCompareIds((prev) => prev.filter((id) => id !== schemeId));
+    setCompareIds((prev) => removeComparisonId(prev, schemeId));
   }, []);
 
   const clearCompare = useCallback(() => {
