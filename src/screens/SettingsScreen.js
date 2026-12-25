@@ -4,6 +4,7 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Switch,
   Text,
@@ -12,11 +13,12 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, Input, ScreenContainer, StatusBadge } from '../components';
 import { APP_CONFIG, STORAGE_KEYS } from '../constants';
-import { LANGUAGE_OPTIONS, THEME_OPTIONS } from '../data';
+import { INDIAN_STATES, LANGUAGE_OPTIONS, THEME_OPTIONS } from '../data';
 import {
   useHistory,
   useProfile,
   useReminders,
+  useSavedSchemes,
   useSchemes,
   useSettings,
   useTheme,
@@ -72,9 +74,10 @@ export function SettingsScreen() {
   const { settings, updateSettings, resetSettings } = useSettings();
   const { t } = useTranslation();
   const { colors, layout, radius, spacing, typography } = useTheme();
-  const { resetProfile } = useProfile();
-  const { resetSchemesState } = useSchemes();
-  const { clearHistory } = useHistory();
+  const { profile, updateProfile, resetProfile } = useProfile();
+  const { savedIds, clearSaved } = useSavedSchemes();
+  const { guideProgress, resetSchemesState } = useSchemes();
+  const { entries, clearHistory } = useHistory();
   const {
     reminders,
     permissionState,
@@ -96,6 +99,7 @@ export function SettingsScreen() {
   ];
 
   const permMeta = PERM_META[permissionState.status] || PERM_META.undetermined;
+  const startedGuidesCount = Object.keys(guideProgress || {}).length;
 
   const handleEnableNotifications = async () => {
     const res = await enableNotifications();
@@ -141,6 +145,34 @@ export function SettingsScreen() {
     }
   };
 
+  const handleExportSummary = async () => {
+    const summaryText = [
+      `${APP_CONFIG.name} v${APP_CONFIG.version} — Local Data Summary`,
+      `Language: ${settings.language === 'ta' ? 'Tamil' : 'English'}`,
+      `State: ${profile.state || 'All India'}`,
+      `Land Size: ${profile.landAcres || 'Not set'} acres`,
+      `Saved Schemes: ${savedIds.length}`,
+      `Started Guides: ${startedGuidesCount}`,
+      `Reminders: ${reminders.length}`,
+      `History Records: ${entries.length}`,
+      '',
+      'Note: Stored strictly offline on this device.',
+    ].join('\n');
+
+    try {
+      await Share.share({ message: summaryText });
+    } catch {
+      // Dismissed
+    }
+  };
+
+  const confirmClearSection = (title, message, onConfirm) => {
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Clear', style: 'destructive', onPress: onConfirm },
+    ]);
+  };
+
   const handleResetAll = () => {
     Alert.alert(
       'Reset all local data?',
@@ -164,6 +196,42 @@ export function SettingsScreen() {
     );
   };
 
+  const dataRows = [
+    {
+      label: 'Saved Schemes',
+      count: savedIds.length,
+      icon: 'bookmark-outline',
+      onClear: () =>
+        confirmClearSection(
+          'Clear saved schemes?',
+          'All bookmarked schemes will be removed from this device.',
+          clearSaved
+        ),
+    },
+    {
+      label: 'Decision History',
+      count: entries.length,
+      icon: 'time-outline',
+      onClear: () =>
+        confirmClearSection(
+          'Clear decision history?',
+          'All viewed schemes, eligibility checks, and comparison records will be removed.',
+          clearHistory
+        ),
+    },
+    {
+      label: 'Task Reminders',
+      count: reminders.length,
+      icon: 'alarm-outline',
+      onClear: () =>
+        confirmClearSection(
+          'Clear all reminders?',
+          'All scheduled and in-app task reminders will be cancelled and removed.',
+          clearAllReminders
+        ),
+    },
+  ];
+
   return (
     <ScreenContainer padded={false}>
       <ScrollView
@@ -171,6 +239,7 @@ export function SettingsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {/* 1. Appearance */}
         <Card variant="elevated" style={{ marginBottom: spacing.md }}>
           <Text
             style={[
@@ -231,6 +300,7 @@ export function SettingsScreen() {
           </View>
         </Card>
 
+        {/* 2. Language */}
         <Card variant="elevated" style={{ marginBottom: spacing.md }}>
           <Text
             style={[
@@ -283,7 +353,59 @@ export function SettingsScreen() {
           })}
         </Card>
 
-        {/* Optional Local Reminders & Permission Handling */}
+        {/* 3. Default State / Region */}
+        <Card variant="elevated" style={{ marginBottom: spacing.md }}>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="location-outline" size={18} color={colors.primary} />
+            <Text style={[typography.textVariants.subheading, { color: colors.text, flex: 1 }]}>
+              Default State
+            </Text>
+            <StatusBadge label={profile.state || 'All India'} tone="info" />
+          </View>
+          <Text
+            style={[
+              typography.textVariants.caption,
+              { color: colors.textSecondary, marginBottom: spacing.sm },
+            ]}
+          >
+            Used to personalize Home, scheme filters, and potential eligibility estimates.
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 6, paddingVertical: 2 }}
+          >
+            {INDIAN_STATES.map((st) => {
+              const active = profile.state === st;
+              return (
+                <Pressable
+                  key={st}
+                  onPress={() => updateProfile({ state: st })}
+                  style={{
+                    paddingHorizontal: spacing.sm + 4,
+                    paddingVertical: 7,
+                    borderRadius: radius.full,
+                    backgroundColor: active ? colors.primary : colors.creamDeep,
+                    borderWidth: 1,
+                    borderColor: active ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: typography.sizes.xs,
+                      fontWeight: typography.weights.semibold,
+                      color: active ? colors.textOnPrimary : colors.textSecondary,
+                    }}
+                  >
+                    {st}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </Card>
+
+        {/* 4. Notifications & Optional Local Reminders */}
         <Card variant="elevated" style={{ marginBottom: spacing.md }}>
           <View style={styles.sectionHeaderRow}>
             <Ionicons name="notifications-outline" size={18} color={colors.primary} />
@@ -293,7 +415,12 @@ export function SettingsScreen() {
             <StatusBadge label={permMeta.label} tone={permMeta.tone} />
           </View>
 
-          <Text style={[typography.textVariants.caption, { color: colors.textSecondary, marginBottom: spacing.sm }]}>
+          <Text
+            style={[
+              typography.textVariants.caption,
+              { color: colors.textSecondary, marginBottom: spacing.sm },
+            ]}
+          >
             {permMeta.desc}
           </Text>
 
@@ -318,6 +445,33 @@ export function SettingsScreen() {
               style={{ marginBottom: spacing.md }}
             />
           ) : null}
+
+          <View
+            style={[
+              styles.switchRow,
+              {
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderColor: colors.border,
+                marginBottom: spacing.sm + 2,
+              },
+            ]}
+          >
+            <View style={styles.switchBody}>
+              <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
+                {t.settings.deadlineReminders}
+              </Text>
+              <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
+                {t.settings.deadlineRemindersSub}
+              </Text>
+            </View>
+            <Switch
+              value={settings.notificationsEnabled}
+              onValueChange={(val) => updateSettings({ notificationsEnabled: val })}
+              trackColor={{ false: colors.borderStrong, true: colors.primaryMid }}
+              thumbColor={colors.white}
+            />
+          </View>
 
           <Input
             label="Add optional task reminder"
@@ -418,39 +572,8 @@ export function SettingsScreen() {
           ) : null}
         </Card>
 
+        {/* 5. Offline Mode */}
         <Card variant="elevated" style={{ marginBottom: spacing.md }}>
-          <Text
-            style={[
-              typography.textVariants.subheading,
-              { color: colors.text, marginBottom: spacing.xs },
-            ]}
-          >
-            {t.settings.preferences}
-          </Text>
-          <View
-            style={[
-              styles.switchRow,
-              {
-                borderBottomWidth: StyleSheet.hairlineWidth,
-                borderBottomColor: colors.border,
-              },
-            ]}
-          >
-            <View style={styles.switchBody}>
-              <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
-                {t.settings.deadlineReminders}
-              </Text>
-              <Text style={[typography.textVariants.caption, { color: colors.textSecondary }]}>
-                {t.settings.deadlineRemindersSub}
-              </Text>
-            </View>
-            <Switch
-              value={settings.notificationsEnabled}
-              onValueChange={(val) => updateSettings({ notificationsEnabled: val })}
-              trackColor={{ false: colors.borderStrong, true: colors.primaryMid }}
-              thumbColor={colors.white}
-            />
-          </View>
           <View style={styles.switchRow}>
             <View style={styles.switchBody}>
               <Text style={[typography.textVariants.bodyStrong, { color: colors.text }]}>
@@ -469,35 +592,95 @@ export function SettingsScreen() {
           </View>
         </Card>
 
+        {/* 6. Granular Local Data Management */}
         <Card variant="cream">
-          <Text
-            style={[
-              typography.textVariants.subheading,
-              { color: colors.text, marginBottom: spacing.xs },
-            ]}
-          >
-            {t.settings.dataAbout}
-          </Text>
+          <View style={styles.sectionHeaderRow}>
+            <Ionicons name="server-outline" size={18} color={colors.primary} />
+            <Text style={[typography.textVariants.subheading, { color: colors.text, flex: 1 }]}>
+              Local Data Management
+            </Text>
+            <StatusBadge label={`v${APP_CONFIG.version}`} tone="neutral" />
+          </View>
+
           <Text
             style={[
               typography.textVariants.caption,
-              { color: colors.textSecondary, marginBottom: spacing.md },
+              { color: colors.textSecondary, marginBottom: spacing.sm },
             ]}
           >
-            {APP_CONFIG.name} v{APP_CONFIG.version} · All data is stored locally on your device.
+            All profile details, bookmarks, checklists, reminders, and history stay strictly on
+            your device via AsyncStorage.
           </Text>
+
+          <View
+            style={[
+              styles.dataTable,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.md,
+                marginBottom: spacing.md,
+              },
+            ]}
+          >
+            {dataRows.map((row, idx) => (
+              <View
+                key={row.label}
+                style={[
+                  styles.dataRow,
+                  idx < dataRows.length - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: colors.border,
+                  },
+                ]}
+              >
+                <Ionicons name={row.icon} size={18} color={colors.primary} />
+                <Text style={[typography.textVariants.bodyStrong, { color: colors.text, flex: 1 }]}>
+                  {row.label}
+                </Text>
+                <StatusBadge label={`${row.count}`} tone="neutral" />
+                <Pressable
+                  disabled={row.count === 0}
+                  onPress={row.onClear}
+                  hitSlop={8}
+                  style={{ opacity: row.count === 0 ? 0.35 : 1 }}
+                >
+                  <Text
+                    style={[
+                      typography.textVariants.caption,
+                      { color: colors.error, fontWeight: typography.weights.bold },
+                    ]}
+                  >
+                    Clear
+                  </Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+
+          <Button
+            title="Share Data Summary"
+            icon="share-outline"
+            variant="secondary"
+            size="sm"
+            onPress={handleExportSummary}
+            fullWidth
+            style={{ marginBottom: spacing.sm }}
+          />
           <Button
             title={t.settings.replayOnboarding}
             icon="sparkles-outline"
             variant="outline"
+            size="sm"
             onPress={() => updateSettings({ hasCompletedOnboarding: false })}
             fullWidth
-            style={{ marginBottom: spacing.sm + 2 }}
+            style={{ marginBottom: spacing.sm }}
           />
           <Button
             title={t.settings.resetAllData}
             icon="trash-outline"
             variant="danger"
+            size="sm"
             onPress={handleResetAll}
             fullWidth
           />
@@ -562,5 +745,16 @@ const styles = StyleSheet.create({
   switchBody: {
     flex: 1,
     paddingRight: 8,
+  },
+  dataTable: {
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  dataRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
   },
 });
